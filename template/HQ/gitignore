@@ -1,0 +1,14 @@
+# personal contact data — never commit
+private/
+# runtime data
+logs/
+events/
+*.tmp
+# live usage snapshot from the status line
+usage/
+
+# HQ memory (case files hold buyer contacts) — local only
+knowledge/
+
+# images the Boss attaches to orders (may be private photos)
+uploads/

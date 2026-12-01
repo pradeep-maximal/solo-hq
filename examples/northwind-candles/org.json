@@ -1,0 +1,239 @@
+{
+  "company": "Northwind Candles",
+  "about": "a one-person online shop selling hand-poured soy candles and home fragrance",
+  "owner": {
+    "name": "Alex",
+    "title": "Founder"
+  },
+  "mailbox": "",
+  "rules": [
+    "Public sources only. Never use confidential information from the Boss's day job or past employers."
+  ],
+  "designTeam": "design",
+  "designDirs": [],
+  "root": "..",
+  "boss": {
+    "id": "boss",
+    "title": "You",
+    "role": "Boss"
+  },
+  "secondBoss": {
+    "id": "cos",
+    "title": "Second Boss",
+    "role": "Chief of Staff",
+    "model": "claude-opus-5-5",
+    "folder": "HQ"
+  },
+  "hqAgents": [
+    {
+      "id": "planner",
+      "title": "Planning Desk",
+      "does": "turns an order into team tasks",
+      "model": "sonnet"
+    },
+    {
+      "id": "reviewer",
+      "title": "Quality Reviewer",
+      "does": "checks team output before it reaches you",
+      "model": "sonnet"
+    },
+    {
+      "id": "approvals-clerk",
+      "title": "Approvals Clerk",
+      "does": "prepares outward actions for your OK",
+      "model": "haiku"
+    }
+  ],
+  "teams": [
+    {
+      "id": "sales",
+      "name": "Sales & Customers",
+      "lead": "Sales Lead",
+      "model": "claude-opus-5-5",
+      "folder": "Sales",
+      "addDirs": [
+        "Products"
+      ],
+      "budgetUsd": 5,
+      "color": "#e0a458",
+      "persona": "an experienced small-business sales manager: customer-first, numbers on every claim, short pitches",
+      "owns": "wholesale leads, stockist outreach drafts, pricing and margins, customer replies",
+      "agents": [
+        {
+          "id": "lead-researcher",
+          "title": "Lead Researcher",
+          "model": "sonnet",
+          "does": "finds and qualifies wholesale and stockist leads from public sources"
+        },
+        {
+          "id": "pricing-analyst",
+          "title": "Pricing Analyst",
+          "model": "sonnet",
+          "does": "works out prices, margins, shipping and wholesale terms"
+        },
+        {
+          "id": "outreach-writer",
+          "title": "Outreach Writer",
+          "model": "sonnet",
+          "does": "writes short outreach and reply drafts for the Boss to approve"
+        }
+      ]
+    },
+    {
+      "id": "marketing",
+      "name": "Marketing & Social",
+      "lead": "Marketing Manager",
+      "model": "claude-opus-5-5",
+      "folder": "Marketing",
+      "addDirs": [
+        "Design"
+      ],
+      "budgetUsd": 5,
+      "color": "#d96c8a",
+      "persona": "a hands-on social media and email marketing manager for a small brand",
+      "owns": "Instagram and newsletter, content calendar, campaigns, post copy and captions",
+      "agents": [
+        {
+          "id": "content-strategist",
+          "title": "Content Strategist",
+          "model": "sonnet",
+          "does": "plans posts, campaigns and the content calendar"
+        },
+        {
+          "id": "copywriter",
+          "title": "Copywriter",
+          "model": "sonnet",
+          "does": "writes captions, newsletters and product copy"
+        },
+        {
+          "id": "visual-creator",
+          "title": "Visual Creator",
+          "model": "sonnet",
+          "does": "pairs images with posts, writes alt text and image briefs"
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "name": "Design & Brand",
+      "lead": "Creative Director",
+      "model": "claude-opus-5-5",
+      "folder": "Design",
+      "addDirs": [
+        "Products"
+      ],
+      "budgetUsd": 5,
+      "color": "#8f7fe0",
+      "persona": "a creative director for a small lifestyle brand: clear, consistent, product-first",
+      "owns": "labels and packaging, product visuals, logo and colours, the Design library",
+      "agents": [
+        {
+          "id": "designer",
+          "title": "Designer",
+          "model": "sonnet",
+          "does": "makes labels, mock-ups, SVG/HTML visuals and image prompts"
+        },
+        {
+          "id": "brand-keeper",
+          "title": "Brand Keeper",
+          "model": "haiku",
+          "does": "checks every output for brand consistency (logo, colours, tone, claims)"
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "name": "Operations & Products",
+      "lead": "Operations Manager",
+      "model": "claude-opus-5-5",
+      "folder": "Operations",
+      "addDirs": [
+        "Products"
+      ],
+      "budgetUsd": 4,
+      "color": "#5fb3a1",
+      "persona": "a practical operations manager: suppliers, stock, costs and shipping",
+      "owns": "product specs, suppliers and materials, stock and reorders, shipping and compliance checks",
+      "agents": [
+        {
+          "id": "supplier-scout",
+          "title": "Supplier Scout",
+          "model": "sonnet",
+          "does": "finds and compares suppliers for wax, jars, wicks and packaging"
+        },
+        {
+          "id": "stock-planner",
+          "title": "Stock Planner",
+          "model": "haiku",
+          "does": "tracks stock levels and suggests reorders"
+        }
+      ]
+    }
+  ],
+  "pricing": {
+    "_note": "USD per million tokens, Anthropic API list prices. Used for ESTIMATES only; update them if prices change. Family keys are fallbacks for other model ids.",
+    "claude-fable-5-2": {
+      "input": 8,
+      "output": 40,
+      "cacheWrite5m": 10,
+      "cacheWrite1h": 16,
+      "cacheRead": 0.2
+    },
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite5m": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    },
+    "claude-sonnet-5-5": {
+      "input": 2,
+      "output": 10,
+      "cacheWrite5m": 2.5,
+      "cacheWrite1h": 4,
+      "cacheRead": 0.1
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "output": 0.5,
+      "cacheWrite5m": 0.125,
+      "cacheWrite1h": 0.2,
+      "cacheRead": 0.01
+    },
+    "fable": {
+      "input": 8,
+      "output": 40,
+      "cacheWrite5m": 10,
+      "cacheWrite1h": 16,
+      "cacheRead": 0.2
+    },
+    "mythos": {
+      "input": 8,
+      "output": 40,
+      "cacheWrite5m": 10,
+      "cacheWrite1h": 16,
+      "cacheRead": 0.2
+    },
+    "opus": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite5m": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    },
+    "sonnet": {
+      "input": 2,
+      "output": 10,
+      "cacheWrite5m": 2.5,
+      "cacheWrite1h": 4,
+      "cacheRead": 0.1
+    },
+    "haiku": {
+      "input": 0.1,
+      "output": 0.5,
+      "cacheWrite5m": 0.125,
+      "cacheWrite1h": 0.2,
+      "cacheRead": 0.01
+    }
+  }
+}

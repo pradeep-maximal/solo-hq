@@ -1,0 +1,1664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solo HQ Live</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b9832f'/%3E%3Ccircle cx='16' cy='9' r='3' fill='white'/%3E%3Ccircle cx='8' cy='22' r='3' fill='white'/%3E%3Ccircle cx='24' cy='22' r='3' fill='white'/%3E%3Cpath d='M16 12v5M16 17H8v2M16 17h8v2' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f1ea; --panel: #fffdf8; --panel-2: #f8f4ec; --line: #e3dccd; --ink: #1f1c17; --muted: #756c5e; --faint: #a99f8f;
+  --gold: #b9832f; --blue: #3c7fa8; --green: #3f9a68; --amber: #c98a14; --red: #c4493b; --violet: #9b62b0;
+  --node: #fffdf8; --node-line: #d9d0bf; --edge: #d3c9b6; --shadow: 0 1px 2px rgba(40,30,10,.06), 0 6px 20px rgba(40,30,10,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #161a21; --panel-2: #1b2029; --line: #262c37; --ink: #ebe6dc; --muted: #9a958b; --faint: #686660;
+    --gold: #e3ae5c; --blue: #6fb3d2; --green: #6cc38e; --amber: #f0b43c; --red: #ee6a5a; --violet: #c58ad6;
+    --node: #1b2029; --node-line: #2f3644; --edge: #323a48; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #161a21; --panel-2: #1b2029; --line: #262c37; --ink: #ebe6dc; --muted: #9a958b; --faint: #686660;
+  --gold: #e3ae5c; --blue: #6fb3d2; --green: #6cc38e; --amber: #f0b43c; --red: #ee6a5a; --violet: #c58ad6;
+  --node: #1b2029; --node-line: #2f3644; --edge: #323a48; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, textarea { font: inherit; color: inherit; }
+.app { max-width: 1480px; margin: 0 auto; padding: 18px 20px 28px; display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "head head" "order side" "chart side"; grid-template-rows: auto auto 1fr; align-items: start; }
+.app { max-width: 1680px; }
+#tracker:not(:empty) { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.trk { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr); gap: 4px 14px; align-items: center; width: 100%; padding: 5px 6px; margin: 0 -6px; border: 0; background: none; border-radius: 8px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.trk:hover { background: var(--panel-2); }
+.trk .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .trk .tt b { font-weight: 600; }
+.trk .steps { margin: 0; }
+.trk .nowline { grid-column: 1 / -1; margin: 0; }
+.order-box { grid-area: order; }
+.order-row { display: flex; gap: 10px; align-items: stretch; }
+.order-row textarea { flex: 1; min-width: 0; }
+.order-row .btn { flex: none; align-self: flex-end; }
+.attach-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.attach { display: flex; gap: 8px; flex-wrap: wrap; }
+.att { position: relative; width: 56px; height: 56px; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); }
+.att img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+.att.up img { opacity: .45; }
+.att.up::after { content: '…'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: var(--ink); }
+.att button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; line-height: 20px; padding: 0; cursor: pointer; }
+.order-box.drag { outline: 2px dashed var(--muted); outline-offset: -6px; }
+header { grid-area: head; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font-size: 20px; letter-spacing: -.01em; margin: 0; font-weight: 650; }
+.brand span { color: var(--muted); font-size: 13px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.live.on i { background: var(--green); box-shadow: 0 0 0 0 var(--green); animation: beat 2s infinite; }
+@keyframes beat { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; min-width: 96px; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: border-color .2s, transform .12s; }
+.stat:hover { border-color: var(--faint); } .stat:active { transform: scale(.97); }
+.stat:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent); } 100% { box-shadow: var(--shadow); } }
+.datebar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.datebar input[type=date] { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; color-scheme: light dark; }
+.datebar .btn { padding: 6px 10px; }
+.day-sum { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); font-size: 12px; }
+.stat.alert b { color: var(--amber); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; font-weight: 600; }
+.chart { grid-area: chart; padding: 14px 14px 8px; position: relative; overflow: hidden; }
+.chart-head { display: flex; align-items: center; gap: 12px; }
+.ticker { flex: 1; min-width: 0; height: 22px; overflow: hidden; color: var(--ink); font-size: 13px; text-align: right; }
+.ticker div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: tick .5s cubic-bezier(.2,.8,.2,1); }
+@keyframes tick { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+svg.org { width: 100%; height: auto; display: block; margin-top: 6px; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+.edge.hot { stroke: var(--gold); stroke-width: 2; transition: stroke .2s; }
+.node rect.box { fill: var(--node); stroke: var(--node-line); stroke-width: 1.2; transition: stroke .3s, fill .3s; }
+.node .t1 { font-size: 16px; font-weight: 600; fill: var(--ink); }
+.node .t2 { font-size: 13px; fill: var(--muted); }
+.node .accent { transition: opacity .3s; }
+.node.agent .t1 { font-size: 14px; font-weight: 550; }
+.node .halo { fill: none; stroke-width: 0; opacity: 0; }
+.node.is-active .halo { stroke-width: 6; opacity: .35; animation: halo var(--hd, 1.6s) ease-in-out infinite; }
+@keyframes halo { 0%,100% { opacity: .15; } 50% { opacity: .5; } }
+.node.is-active rect.box { stroke-width: 1.8; }
+.node[data-state="working"] .dot { fill: var(--blue); }
+.node[data-state="approval"] rect.box { stroke: var(--amber); stroke-width: 2; }
+.node[data-state="approval"] .dot { fill: var(--amber); }
+.node[data-state="blocked"] rect.box { stroke: var(--red); stroke-width: 2; }
+.node[data-state="blocked"] .dot { fill: var(--red); }
+.node[data-state="queued"] .dot { fill: var(--faint); }
+.node[data-state="waiting"] rect.box { stroke-dasharray: 5 4; stroke: var(--violet); }
+.node[data-state="waiting"] .dot { fill: var(--violet); }
+.collab-link { fill: none; stroke-width: 2; stroke-dasharray: 6 6; opacity: .8; animation: march 1.2s linear infinite; }
+.collab-link.handoff { stroke-dasharray: 2 6; opacity: .55; }
+@keyframes march { to { stroke-dashoffset: -24; } }
+.collab-flash { fill: none; stroke-width: 2.4; stroke-dasharray: 7 5; opacity: .9; transition: opacity .9s; }
+.collab-flash.fade { opacity: 0; }
+.node .dot { fill: transparent; transition: fill .3s; }
+.node.ping rect.box { animation: ping .6s ease-out; }
+@keyframes ping { 0% { transform: scale(1); } 40% { transform: scale(1.045); } 100% { transform: scale(1); } }
+.node rect.box { transform-box: fill-box; transform-origin: center; }
+.badge circle { fill: var(--amber); } .badge text { fill: #1a1408; font-size: 10.5px; font-weight: 700; }
+.packet { pointer-events: none; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 4px 4px 2px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.side { grid-area: side; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.block { padding: 14px; }
+.block-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+.order-box textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 10px 12px; outline: none; }
+.order-box textarea:focus { border-color: var(--gold); }
+.row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-weight: 550; font-size: 13px; transition: transform .12s, background .2s, border-color .2s; }
+.btn:hover { border-color: var(--faint); } .btn:active { transform: scale(.97); }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.ok { background: color-mix(in srgb, var(--green) 16%, var(--panel)); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); }
+.btn.no { background: transparent; }
+.hint { color: var(--muted); font-size: 12px; }
+.approval { border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); background: color-mix(in srgb, var(--amber) 7%, var(--panel)); border-radius: 11px; padding: 10px 12px; margin-bottom: 8px; animation: rise .35s cubic-bezier(.2,.8,.2,1); }
+.approval .meta { font-size: 12px; color: var(--muted); }
+.approval p { margin: 3px 0 6px; font-weight: 550; overflow-wrap: anywhere; }
+.approval .det { color: var(--muted); font-size: 12px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.mailhead { display: grid; gap: 4px; margin: 8px 0; font-size: 13px; overflow-wrap: anywhere; }
+.mailhead small { display: inline-block; width: 58px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.warnline { color: var(--red); }
+.qr { width: 216px; padding: 8px; background: #fff; border-radius: 10px; margin: 10px 0; min-height: 200px; color: #333; font-size: 13px; }
+.qr img, .qr canvas { display: block; }
+.phone-steps { margin: 0 0 6px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.phone-link code { overflow-wrap: anywhere; font-size: 13px; }
+.approval.decide { border-color: color-mix(in srgb, var(--violet, var(--gold)) 45%, var(--line)); background: var(--panel); }
+.approval.decide .meta { font-size: 13px; color: var(--ink, inherit); }
+.approval h4.mini { margin: 10px 0 4px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+.approval h4.mini span { margin-left: 4px; }
+.approval .res { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; cursor: pointer; }
+.approval .res input { margin-top: 3px; flex: none; }
+.approval ul.acts { margin: 0 0 4px; padding-left: 18px; font-size: 13px; }
+.approval ul.acts li { margin: 3px 0; font-weight: 550; }
+.approval ul.acts .det { font-weight: 400; margin: 2px 0 0; }
+.approval .inp { margin-top: 8px; }
+.approval .row { flex-wrap: wrap; }
+@keyframes rise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+.order { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; background: var(--panel); transition: border-color .2s; }
+.order:hover { border-color: var(--faint); }
+.order .top { display: flex; gap: 8px; align-items: baseline; }
+.order .id { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+.order .title { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.in_progress, .pill.planning { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); }
+.pill.needs_approval { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 50%, var(--line)); }
+.pill.blocked { color: var(--red); border-color: color-mix(in srgb, var(--red) 50%, var(--line)); }
+.pill.done, .pill.reported { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); }
+.pill.waiting { color: var(--violet); border-style: dashed; }
+.pill.review, .pill.needs_review { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 45%, var(--line)); }
+.bar { height: 6px; border-radius: 6px; background: var(--panel-2); margin: 8px 0 6px; overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); border-radius: 6px; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
+.tasks { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; display: none; }
+.order.open .tasks { display: block; }
+.task { font-size: 12.5px; padding: 4px 0; }
+.task .tt { display: flex; gap: 6px; align-items: baseline; }
+.task .note { color: var(--muted); font-size: 12px; margin-left: 2px; overflow-wrap: anywhere; }
+.task code { font-size: 12px; color: var(--muted); }
+.time { grid-area: time; padding: 14px; min-width: 0; }
+.feed { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+.feed li { display: grid; grid-template-columns: 64px 130px minmax(0, 1fr); gap: 10px; padding: 5px 2px; border-bottom: 1px solid var(--line); font-size: 12.5px; animation: rise .35s cubic-bezier(.2,.8,.2,1); }
+.feed li.dim { color: var(--muted); }
+.feed .ts { color: var(--faint); font-variant-numeric: tabular-nums; }
+.feed .who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed .what { overflow-wrap: anywhere; }
+label.tog { font-size: 12px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; opacity: 0; transition: .3s; pointer-events: none; font-size: 13px; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translateX(-50%); }
+.theme-btn { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; cursor: pointer; color: var(--muted); }
+/* ---- Claude usage ---- */
+.use-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.use-num { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-width: 0; }
+.use-num b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.use-num small { color: var(--muted); font-size: 12px; display: block; }
+.meter { margin-bottom: 9px; }
+.meter .lab { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.meter .lab b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.meter .track { height: 8px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+.meter .track i { display: block; height: 100%; border-radius: 4px; background: var(--green); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.meter.warn .track i { background: var(--amber); } .meter.crit .track i { background: var(--red); }
+.use-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 12px 0 6px; display: flex; justify-content: space-between; gap: 8px; }
+.use-sub span { text-transform: none; letter-spacing: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+svg.spark { width: 100%; height: 48px; display: block; }
+svg.spark rect.b { fill: var(--blue); }
+svg.spark rect.hit { fill: transparent; }
+svg.spark rect.hit:hover + rect.b, svg.spark g:hover rect.b { fill: var(--gold); }
+svg.spark line { stroke: var(--line); stroke-width: 1; }
+.tbar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 92px; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 0; }
+.tbar .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbar .tr { height: 10px; }
+.tbar .tr i { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; }
+.tbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tbar .v b { color: var(--ink); font-weight: 600; }
+.live-row { display: flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 0; }
+.live-row .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: beat2 1.4s infinite; flex: none; }
+@keyframes beat2 { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+.live-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-row .v { font-variant-numeric: tabular-nums; color: var(--muted); }
+.models { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill.budget { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 50%, var(--line)); }
+.order .cost { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.node .u { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.node .u.on { fill: var(--blue); font-weight: 600; }
+/* ---- interactive ---- */
+.node { cursor: pointer; outline: none; }
+.node:hover rect.box { stroke: var(--faint); }
+.node:focus-visible rect.box, .node.sel rect.box { stroke: var(--gold); stroke-width: 2.2; }
+.pill.question { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 50%, var(--line)); }
+.steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin: 9px 0 4px; }
+.step { font-size: 11.5px; color: var(--faint); text-align: center; min-width: 0; }
+.step i { display: block; height: 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 3px; }
+.step span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step.done { color: var(--muted); } .step.done i { background: var(--green); border-color: transparent; }
+.step.now { color: var(--ink); font-weight: 600; } .step.now i { background: var(--blue); border-color: transparent; animation: beat2 1.4s infinite; }
+.step.now.amber i { background: var(--amber); } .step.now.violet i { background: var(--violet); } .step.now.red i { background: var(--red); }
+.nowline { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 2px 0 6px; }
+.nowline b { color: var(--ink); font-weight: 600; }
+.ask { border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); background: color-mix(in srgb, var(--amber) 7%, var(--panel)); border-radius: 10px; padding: 8px 10px; margin: 6px 0; cursor: default; }
+.ask p { margin: 0 0 6px; font-weight: 550; overflow-wrap: anywhere; }
+textarea.inp { width: 100%; min-height: 54px; resize: vertical; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 10px; outline: none; }
+textarea.inp:focus { border-color: var(--gold); }
+input.inp { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 10px; outline: none; color-scheme: light dark; }
+input.inp:focus { border-color: var(--gold); }
+.archbox { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; }
+.archbox .row { flex-wrap: wrap; align-items: center; gap: 8px; }
+.archbox label { font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.linkish { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; font: inherit; }
+.linkish:hover b, .linkish:hover { text-decoration: underline; text-underline-offset: 2px; }
+.rv { border: 1px solid color-mix(in srgb, var(--violet) 40%, var(--line)); background: color-mix(in srgb, var(--violet) 6%, var(--panel)); border-radius: 11px; padding: 9px 12px; margin-bottom: 8px; cursor: pointer; width: 100%; text-align: left; display: block; }
+.rv:hover { border-color: var(--violet); }
+.rv .meta { font-size: 12px; color: var(--muted); } .rv p { margin: 2px 0 0; font-weight: 550; overflow-wrap: anywhere; }
+.feed li.click { cursor: pointer; } .feed li.click:hover .what { text-decoration: underline; text-underline-offset: 2px; }
+.task.click { cursor: pointer; border-radius: 7px; padding: 4px 6px; margin: 0 -6px; } .task.click:hover { background: var(--panel-2); }
+/* drawer */
+.scrim { position: fixed; inset: 0; background: rgba(15, 12, 8, .32); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+body.locked { overflow: hidden; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 40px rgba(0,0,0,.18);
+  transform: translateX(102%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 21; display: flex; flex-direction: column; }
+.drawer.on { transform: none; }
+.dr-head { display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+.dr-head .ttl { flex: 1; min-width: 0; }
+.dr-head h3 { margin: 0; font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.dr-head .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.dr-head .acc { width: 4px; align-self: stretch; border-radius: 3px; flex: none; }
+.dr-x { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; line-height: 1; flex: none; }
+.dr-body { flex: 1; overflow: auto; padding: 14px 18px 24px; }
+.dr-back { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
+.sec { margin-bottom: 16px; }
+.sec > h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 7px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.sec > h4 span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.kv div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; min-width: 0; }
+.kv small { display: block; color: var(--muted); font-size: 12px; } .kv b { font-weight: 600; overflow-wrap: anywhere; font-size: 13px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; background: var(--panel); }
+button.card { display: block; width: 100%; text-align: left; cursor: pointer; } button.card:hover { border-color: var(--faint); }
+.card .tt { display: flex; gap: 7px; align-items: baseline; flex-wrap: wrap; } .card .tt b { font-weight: 600; }
+.card .note { color: var(--muted); font-size: 12.5px; margin-top: 3px; overflow-wrap: anywhere; }
+.steps-list { list-style: none; margin: 0; padding: 0; }
+.steps-list li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.steps-list li .ts { color: var(--faint); font-variant-numeric: tabular-nums; } .steps-list li .what { overflow-wrap: anywhere; }
+.steps-list li.live .what::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); margin-right: 6px; animation: beat2 1.4s infinite; }
+.ag-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ag-chip { font-size: 12.5px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
+.ag-chip.on { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+.doc { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px; background: var(--panel-2); font-size: 13.5px; overflow-wrap: anywhere; max-height: 56vh; overflow: auto; }
+.doc h1, .doc h2, .doc h3, .doc h4 { font-size: 14.5px; margin: 12px 0 5px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.doc h1 { font-size: 16px; } .doc p { margin: 6px 0; } .doc ul, .doc ol { margin: 5px 0; padding-left: 20px; }
+.doc code { font-size: 12.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+.doc pre { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 8px; font-size: 12.5px; }
+.doc table { border-collapse: collapse; font-size: 12.5px; display: block; overflow-x: auto; } .doc td, .doc th { border: 1px solid var(--line); padding: 3px 7px; text-align: left; }
+.doc hr { border: 0; border-top: 1px solid var(--line); }
+details.fold { border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; margin-bottom: 8px; }
+details.fold summary { cursor: pointer; font-size: 13px; font-weight: 600; } details.fold[open] summary { margin-bottom: 6px; }
+details.fold pre { white-space: pre-wrap; font-size: 12px; color: var(--muted); margin: 0; max-height: 260px; overflow: auto; }
+/* clickable boxes → a clear summary in the drawer */
+.tap { cursor: pointer; transition: border-color .15s, background .15s; }
+.tap:hover { border-color: var(--faint); }
+.approval.tap:hover { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
+.openhint { float: right; font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 8px; }
+.tap:hover .openhint { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.gist { border: 1px solid var(--line); border-left: 3px solid var(--gold); background: var(--panel-2); border-radius: 10px; padding: 10px 13px; }
+.gist dl { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 6px 10px; margin: 0; font-size: 13.5px; }
+.gist dt { color: var(--muted); font-size: 12px; padding-top: 1px; } .gist dd { margin: 0; overflow-wrap: anywhere; }
+.gist .next { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 13.5px; }
+/* designs gallery + viewer */
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.gal-i { border: 1px solid var(--line); border-radius: 10px; padding: 0; background: var(--panel-2); cursor: zoom-in; overflow: hidden; display: flex; flex-direction: column; font: inherit; color: inherit; text-align: left; min-width: 0; }
+.gal-i:hover { border-color: var(--gold); }
+.gal-i img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; display: block; }
+.colcard .strip { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.colcard .strip img { width: 64px; height: 64px; object-fit: cover; border-radius: 7px; border: 1px solid var(--line); background: #fff; flex: none; }
+.colcard .strip .more { font-size: 12px; color: var(--muted); padding-left: 4px; }
+.pdft { position: relative; display: block; width: 64px; height: 64px; flex: none; border-radius: 7px; border: 1px solid var(--line); background: #fff; overflow: hidden; }
+.pdft img, .colcard .strip .pdft img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; border: 0; border-radius: 0; }
+.pdft i { position: absolute; left: 3px; bottom: 3px; font: 700 9px/1 system-ui, sans-serif; font-style: normal; letter-spacing: .04em; background: #b3261e; color: #fff; padding: 2px 4px; border-radius: 3px; }
+.pdft.none { display: grid; place-items: center; background: var(--panel-2); }
+.pdft.none i { position: static; font-size: 11px; }
+.pdfgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.pdfcard { display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: inherit; text-decoration: none; min-width: 0; }
+.pdfcard:hover, .pdfcard:focus-visible { border-color: var(--muted); }
+.pdfcard .pdft { width: 100%; height: auto; aspect-ratio: 1.414; }
+.pdfcard .pn { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+.gal-i span { font-size: 11.5px; padding: 4px 7px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb { position: fixed; inset: 0; z-index: 40; background: rgba(8, 8, 10, .88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+.lb[hidden] { display: none; }
+.lb img { max-width: 100%; max-height: calc(100vh - 96px); object-fit: contain; background: #fff; border-radius: 8px; }
+.lb-bar { display: flex; gap: 8px; align-items: center; color: #eee; margin-top: 10px; flex-wrap: wrap; justify-content: center; font-size: 13px; max-width: 100%; }
+.lb-bar span { overflow-wrap: anywhere; }
+.lb-bar a, .lb-bar button { color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); border-radius: 8px; padding: 6px 11px; cursor: pointer; font: inherit; text-decoration: none; }
+/* draft previews */
+.mail { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.mail .mailhead { margin: 0; padding: 10px 13px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.mail .mbody { padding: 6px 14px 10px; font-size: 13.5px; overflow-wrap: anywhere; }
+.mail .mbody p { margin: 6px 0; }
+.mail .att { padding: 8px 13px 12px; border-top: 1px solid var(--line); }
+.mail .att small, .dm small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.tbc { color: var(--amber); font-weight: 600; }
+.dm { border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); padding: 11px 13px; max-width: 440px; }
+.dm .dmhead { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; overflow-wrap: anywhere; }
+.dm .bubble { background: #2f6f95; color: #fff; border-radius: 16px 16px 4px 16px; padding: 9px 13px; white-space: pre-wrap; overflow-wrap: anywhere; margin-left: auto; width: fit-content; max-width: 92%; font-size: 13.5px; }
+.review-box { border: 1px solid color-mix(in srgb, var(--violet) 45%, var(--line)); background: color-mix(in srgb, var(--violet) 6%, var(--panel)); border-radius: 12px; padding: 12px; }
+.review-box p { margin: 0 0 8px; font-weight: 550; }
+.btn.warn { border-color: color-mix(in srgb, var(--amber) 55%, var(--line)); background: color-mix(in srgb, var(--amber) 10%, var(--panel)); }
+.btn[disabled] { opacity: .55; cursor: default; }
+.btn.end { margin-left: auto; color: var(--red); border-color: color-mix(in srgb, var(--red) 35%, var(--line)); background: transparent; }
+.btn.end.arm { background: var(--red); color: #fff; border-color: var(--red); }
+.hist { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); }
+.hist li { position: relative; font-size: 12.5px; padding: 3px 0 5px 8px; overflow-wrap: anywhere; }
+.hist li::before { content: ''; position: absolute; left: -18px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); border: 2px solid var(--panel); }
+.hist li.boss::before { background: var(--gold); } .hist li.done::before { background: var(--green); } .hist li.blocked::before { background: var(--red); }
+.hist li .ts { color: var(--faint); font-variant-numeric: tabular-nums; margin-right: 6px; }
+@media (max-width: 980px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "order" "chart" "side"; grid-template-rows: none; padding: 14px 16px 24px; }
+  .feed li { grid-template-columns: 56px minmax(0, 1fr); }
+  .feed .who { display: none; }
+}
+@media (max-width: 520px) {
+  .use-num small { white-space: normal; }
+  .tbar { grid-template-columns: 92px minmax(0, 1fr) 86px; }
+  .doc { max-height: none; }
+  .trk { grid-template-columns: minmax(0, 1fr); }
+  .order-row { flex-direction: column; } .order-row .btn { align-self: flex-start; }
+  .stat { min-width: 0; flex: 1 1 30%; }
+  .dr-head { padding: 14px 16px 10px; } .dr-body { padding: 12px 16px 22px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><h1>Solo HQ Live</h1><span id="coName">your organisation at work</span></div>
+    <div class="stats" id="stats"></div>
+    <span class="live" id="live"><i></i><span>connecting…</span></span>
+    <button class="theme-btn" id="themeBtn" title="Switch light/dark">◐</button>
+  </header>
+
+  <section class="panel block order-box">
+    <div class="block-head"><h2>Give an order</h2><button class="btn" id="demoBtn" title="Animated demo; uses no Claude credits">Run free demo</button></div>
+    <div class="order-row">
+      <textarea id="orderText" placeholder="e.g. Find 10 local gift shops that could stock our products, and draft a short intro email" aria-label="Your order"></textarea>
+      <button class="btn primary" id="orderBtn">Send to Second Boss</button>
+    </div>
+    <div class="attach-row">
+      <button class="btn" id="attachBtn" type="button" title="Attach photos or screenshots (or paste / drop them in the box)">📎 Add image</button>
+      <input type="file" id="orderFile" accept="image/*" multiple hidden>
+      <div class="attach" id="attach" aria-live="polite"></div>
+    </div>
+    <div class="hint" style="margin-top:6px">The Second Boss first sends you its plan and questions — no team starts until you answer. Emails and posts still wait for your OK. Attach photos with 📎, or paste / drop them in. Ctrl+Enter sends.</div>
+    <div id="tracker"></div>
+  </section>
+
+  <section class="panel chart" aria-label="Organisation chart">
+    <div class="chart-head"><h2>Organisation</h2><div class="ticker" id="ticker"></div></div>
+    <svg class="org" id="org" role="img" aria-label="Live organisation chart"></svg>
+    <div class="legend">
+      <span><i style="background:var(--gold)"></i>order / dispatch</span>
+      <span><i style="background:var(--blue)"></i>working</span>
+      <span><i style="background:var(--green)"></i>result coming back</span>
+      <span><i style="background:var(--amber)"></i>needs your OK</span>
+      <span><i style="background:var(--red)"></i>blocked</span>
+      <span><i style="background:var(--violet)"></i>teams collaborating / waiting</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="panel block" aria-label="Claude usage">
+      <div class="block-head"><h2>Claude usage</h2><span class="hint" title="Read from Claude Code's session logs. Cost is an estimate at API list prices (org.json → pricing); on a subscription your real limit is the plan %.">live · cost is an estimate</span></div>
+      <div id="usage"><div class="empty">Reading Claude's session logs…</div></div>
+    </section>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitle" aria-hidden="true">
+  <div class="dr-head"><span class="acc" id="drAcc"></span><div class="ttl"><h3 id="drTitle"></h3><div class="sub" id="drSub"></div></div><button class="dr-x" id="drX" aria-label="Close">×</button></div>
+  <div class="dr-body" id="drBody"></div>
+</aside>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Design preview">
+  <div class="lb-bar"><button id="lbPrev" aria-label="Previous design">‹</button><span id="lbName"></span><button id="lbNext" aria-label="Next design">›</button>
+    <a id="lbOpen" target="_blank" rel="noopener">Full size</a><button id="lbX">Close</button></div>
+</div>
+
+<script>
+const TOKEN = '__HQ_TOKEN__';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let S = { org: null, directives: [], approvals: [] };
+const CLOSED = ['reported', 'cancelled', 'archived']; // off the live board
+const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const followDue = () => S.directives.filter(d => d.archived?.followUp && d.archived.followUp <= todayYmd());
+let PHONE = null; // phone link — only this PC gets it (server refuses other devices)
+fetch('/api/phone').then(r => r.ok ? r.json() : null).then(j => { PHONE = j; if (S.org) renderSide(); }).catch(() => {});
+function drawQR() {
+  const box = $('qr'), link = PHONE?.links?.[0]; if (!box || !link || box.dataset.done) return;
+  const go = () => { box.innerHTML = ''; new QRCode(box, { text: link, width: 200, height: 200, colorDark: '#111', colorLight: '#fff' }); box.dataset.done = '1'; };
+  if (window.QRCode) return go();
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload = go; s.onerror = () => { box.textContent = 'QR code needs internet — type the link below instead.'; }; document.head.appendChild(s);
+}
+let events = [];
+const nodes = {};        // id -> {g, x, y, w, h, parent, color, label}
+const transient = {};    // id -> active-until ms
+let built = false;
+
+// ---------- theme ----------
+try { const t = localStorage.getItem('hq-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+$('themeBtn').onclick = () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('hq-theme', next); } catch {}
+};
+
+// ---------- org chart ----------
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+const DESIGN = () => S.org?.designTeam || 'design'; // org.json: which team owns the Design library
+// business name from org.json in the header and tab title
+function brandHeader() {
+  const c = S.org?.company; if (!c) return;
+  $('coName').textContent = c + ' · your organisation at work'; document.title = c + ' · Solo HQ Live';
+}
+function buildChart() {
+  brandHeader();
+  const o = S.org; if (!o) return;
+  const svg = $('org'); svg.innerHTML = '';
+  const defs = el('defs', {}, svg);
+  const f = el('filter', { id: 'glow', x: '-200%', y: '-200%', width: '500%', height: '500%' }, defs);
+  el('feGaussianBlur', { stdDeviation: '3.2', result: 'b' }, f);
+  const m = el('feMerge', {}, f); el('feMergeNode', { in: 'b' }, m); el('feMergeNode', { in: 'SourceGraphic' }, m);
+
+  const teams = o.teams, W = Math.max(1000, teams.length * 240), colW = W / teams.length, C = W / 2;
+  const maxAgents = Math.max(...teams.map(t => t.agents.length));
+  const leadY = 300, agentY0 = 382, agentGap = 44;
+  const H = agentY0 + (maxAgents - 1) * agentGap + 34;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const gEdges = el('g', {}, svg);
+  window.gCollab = el('g', {}, svg);
+  const gNodes = el('g', {}, svg);
+  window.gPackets = el('g', {}, svg);
+
+  const add = (id, x, y, w, h, t1, t2, opts = {}) => {
+    nodes[id] = { x, y, w, h, parent: opts.parent, color: opts.color || cssVar('--gold'), label: opts.label || t1 };
+    const g = el('g', { class: 'node' + (opts.cls ? ' ' + opts.cls : ''), 'data-id': id, role: 'button', tabindex: '0', 'aria-label': `${t1} — show what they are working on` }, gNodes);
+    el('rect', { class: 'halo', x: x - w / 2 - 3, y: y - h / 2 - 3, width: w + 6, height: h + 6, rx: 13, stroke: opts.color || cssVar('--gold') }, g);
+    el('rect', { class: 'box', x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 10 }, g);
+    if (opts.color) el('rect', { class: 'accent', x: x - w / 2, y: y - h / 2 + 8, width: 3, height: h - 16, rx: 1.5, fill: opts.color }, g);
+    el('circle', { class: 'dot', cx: x + w / 2 - 12, cy: y - h / 2 + 12, r: 4 }, g);
+    const tx = x - w / 2 + (opts.color ? 14 : 12);
+    const a = el('text', { class: 't1', x: tx, y: t2 ? y - 3 : y + 4 }, g); a.textContent = t1;
+    if (t2) { const b = el('text', { class: 't2', x: tx, y: y + 13 }, g); b.textContent = t2; nodes[id].sub = b; }
+    const title = el('title', {}, g); title.textContent = (opts.tip || t1) + ' — click to see their work';
+    nodes[id].g = g;
+    return g;
+  };
+  const edge = (child, d) => { nodes[child].edge = el('path', { class: 'edge', d, id: 'e-' + child }, gEdges); };
+
+  const short = m => String(m || '').replace('claude-', '').replace(/-(\d)-(\d)$/, ' $1.$2');
+  add('boss', C, 44, 180, 52, 'You', 'Boss', { tip: 'You — the Boss' });
+  add('approvals-clerk', C + 300, 44, 170, 44, 'Approvals Clerk', 'prepares your OKs', { parent: 'boss', cls: 'agent' });
+  add('cos', C, 150, 210, 58, o.secondBoss.title, `${o.secondBoss.role} · ${short(o.secondBoss.model)}`, { parent: 'boss', tip: 'Second Boss — plans, delegates, reviews, reports' });
+  add('planner', C - 250, 150, 170, 44, 'Planning Desk', 'order → tasks', { parent: 'cos', cls: 'agent' });
+  add('reviewer', C + 250, 150, 170, 44, 'Quality Reviewer', 'checks work', { parent: 'cos', cls: 'agent' });
+  edge('cos', `M${C},70 V121`);
+  edge('approvals-clerk', `M${C + 90},44 H${C + 215}`);
+  edge('planner', `M${C - 105},150 H${C - 165}`);
+  edge('reviewer', `M${C + 105},150 H${C + 165}`);
+
+  teams.forEach((t, i) => {
+    const x = colW * i + colW / 2;
+    add(t.id, x, leadY, Math.min(214, colW - 22), 60, t.name, `${t.lead} · ${short(t.model)}`, { parent: 'cos', color: t.color, tip: `${t.name} — folder: ${t.folder}` });
+    edge(t.id, `M${C},179 V228 H${x} V${leadY - 30}`);
+    const bw = Math.min(214, colW - 22), trunk = x - bw / 2 + 12;
+    t.agents.forEach((a, j) => {
+      const y = agentY0 + j * agentGap, cw = bw - 26, cx = trunk + 14 + cw / 2;
+      add(`${t.id}/${a.id}`, cx, y, cw, 34, a.title, null, { parent: t.id, cls: 'agent', color: t.color, tip: `${a.title} (${a.model})` });
+      edge(`${t.id}/${a.id}`, `M${trunk},${leadY + 30} V${y} H${trunk + 14}`);
+    });
+  });
+  // live usage label under the Boss, Second Boss and each team lead
+  for (const id of ['boss', 'cos', ...teams.map(t => t.id)]) {
+    const n = nodes[id];
+    n.u = el('text', { class: 'u', x: n.x + n.w / 2 - 2, y: n.y + n.h / 2 + 16, 'text-anchor': 'end' }, n.g);
+  }
+  built = true;
+  paintStates();
+  paintUsage();
+}
+
+function resolveNode(id) {
+  if (!id) return null;
+  if (nodes[id]) return id;
+  if (id === 'hq') return 'cos';
+  const team = String(id).split('/')[0];
+  return nodes[team] ? team : null;
+}
+function chain(id) { const c = []; let n = id; while (n) { c.push(n); n = nodes[n]?.parent; } return c; }
+function route(a, b) {
+  const ca = chain(a), cb = chain(b);
+  const lca = ca.find(n => cb.includes(n));
+  const hops = [];
+  for (const n of ca) { if (n === lca) break; hops.push({ edge: n, dir: 'up' }); }
+  const down = [];
+  for (const n of cb) { if (n === lca) break; down.push({ edge: n, dir: 'down' }); }
+  return hops.concat(down.reverse());
+}
+
+const PACKET_COLOR = {
+  order: '--gold', boss_says: '--gold', dispatch: '--gold', task: '--gold', think: '--gold',
+  agent_done: '--green', report: '--green', review: '--green', decision: '--green',
+  approval: '--amber', question: '--amber', agent_start: null,
+};
+function packetColor(e) {
+  if (e.type === 'task_status') return cssVar(e.status === 'blocked' ? '--red' : e.status === 'needs_approval' ? '--amber' : '--green');
+  if (e.type === 'decision' && /rejected/.test(e.text)) return cssVar('--red');
+  const v = PACKET_COLOR[e.type];
+  if (v) return cssVar(v);
+  const t = resolveNode(e.actor); return (t && nodes[t].color) || cssVar('--blue');
+}
+// team ⇄ team collaboration: a curved link drawn straight between the two leads
+const isTeam = id => !!S.org?.teams.find(t => t.id === id);
+function arcD(a, b) {
+  const A = nodes[a], B = nodes[b], y = A.y - A.h / 2 - 2, mx = (A.x + B.x) / 2;
+  const lift = 34 + Math.abs(A.x - B.x) * 0.1;
+  return `M${A.x},${y} Q${mx},${y - lift} ${B.x},${y}`;
+}
+function flyArc(a, b, color) {
+  const path = el('path', { class: 'collab-flash', d: arcD(a, b), stroke: color }, window.gCollab);
+  const len = path.getTotalLength(), dur = Math.max(700, len / 0.45), t0 = performance.now();
+  const p = el('circle', { class: 'packet', r: 6, fill: color, filter: 'url(#glow)' }, window.gPackets);
+  const frame = now => {
+    const k = Math.min(1, (now - t0) / dur), ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const pt = path.getPointAtLength(ease * len);
+    p.setAttribute('cx', pt.x); p.setAttribute('cy', pt.y);
+    if (k < 1) requestAnimationFrame(frame);
+    else { p.remove(); ping(b); path.classList.add('fade'); setTimeout(() => path.remove(), 900); }
+  };
+  requestAnimationFrame(frame);
+}
+function renderCollabLinks() {
+  if (!built) return;
+  window.gCollab.querySelectorAll('.collab-link').forEach(n => n.remove());
+  const tasks = S.directives.filter(d => !CLOSED.includes(d.status)).flatMap(d => d.tasks || []);
+  const seen = new Set();
+  for (const t of tasks) {
+    const links = [];
+    if (t.requestedBy && t.status !== 'done' && t.status !== 'cancelled') { const r = tasks.find(x => x.id === t.requestedBy); if (r) links.push([r.team, t.team, 'help']); }
+    if (t.status === 'waiting') for (const d of (t.dependsOn || [])) { const s = tasks.find(x => x.id === d); if (s) links.push([s.team, t.team, 'handoff']); }
+    for (const [a, b, kind] of links) {
+      const key = [a, b].sort().join('|') + kind;
+      if (a === b || seen.has(key) || !nodes[a] || !nodes[b]) continue;
+      seen.add(key);
+      const pth = el('path', { class: 'collab-link ' + kind, d: arcD(a, b), stroke: nodes[a].color }, window.gCollab);
+      const tt = el('title', {}, pth); tt.textContent = kind === 'help' ? `${teamName(b)} is helping ${teamName(a)}` : `${teamName(b)} is waiting for ${teamName(a)}'s result`;
+    }
+  }
+}
+
+function fly(e) {
+  const a = resolveNode(e.actor), b = resolveNode(e.target);
+  if (!a || !b || a === b || !built) return;
+  if ((e.type === 'collab' || e.type === 'handoff') && isTeam(a) && isTeam(b)) return flyArc(a, b, nodes[a].color);
+  const hops = route(a, b);
+  if (!hops.length) return;
+  const color = packetColor(e);
+  const p = el('circle', { class: 'packet', r: 5.5, fill: color, filter: 'url(#glow)' }, window.gPackets);
+  const trail = el('circle', { class: 'packet', r: 9, fill: color, opacity: .18 }, window.gPackets);
+  let i = 0;
+  const step = () => {
+    if (i >= hops.length) { p.remove(); trail.remove(); ping(b); return; }
+    const { edge, dir } = hops[i++];
+    const path = nodes[edge].edge; if (!path) return step();
+    const len = path.getTotalLength(), dur = Math.max(260, len / 0.55), t0 = performance.now();
+    path.classList.add('hot');
+    const frame = now => {
+      let k = Math.min(1, (now - t0) / dur);
+      const ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const pt = path.getPointAtLength((dir === 'down' ? ease : 1 - ease) * len);
+      p.setAttribute('cx', pt.x); p.setAttribute('cy', pt.y);
+      trail.setAttribute('cx', pt.x); trail.setAttribute('cy', pt.y);
+      if (k < 1) requestAnimationFrame(frame); else { path.classList.remove('hot'); step(); }
+    };
+    requestAnimationFrame(frame);
+  };
+  step();
+}
+function ping(id) {
+  const g = nodes[id]?.g; if (!g) return;
+  g.classList.remove('ping'); void g.getBBox(); g.classList.add('ping');
+  setTimeout(() => g.classList.remove('ping'), 650);
+}
+
+// ---------- states ----------
+function activate(id, ms) { const n = resolveNode(id); if (n) transient[n] = Math.max(transient[n] || 0, Date.now() + ms); }
+function onEventState(e) {
+  switch (e.type) {
+    case 'order': case 'boss_says': activate('boss', 4000); activate('cos', 12000); break;
+    case 'think': activate('cos', 8000); activate('planner', 10000); break;
+    case 'task': activate('planner', 5000); break;
+    case 'dispatch': activate('cos', 4000); activate(e.target, 15000); break;
+    case 'agent_start': activate(e.actor, 15000); if (nodes[e.target]) transient[e.target] = Date.now() + 10 * 60000; break;
+    case 'agent_done': if (nodes[e.actor]) transient[e.actor] = 0; activate(e.target, 8000); break;
+    case 'tool': case 'session': activate(e.actor, 12000); break;
+    case 'review': activate('reviewer', 6000); break;
+    case 'approval': activate('approvals-clerk', 6000); activate('boss', 6000); break;
+    case 'question': activate('planner', 6000); activate('boss', 8000); break;
+    case 'collab': activate(e.actor, 6000); activate(e.target, 15000); break;
+    case 'handoff': activate(e.target, 15000); break;
+    case 'idle': { const n = resolveNode(e.actor); if (n) { transient[n] = 0; for (const k in transient) if (k.startsWith(n + '/')) transient[k] = 0; } break; }
+    case 'task_status': if (['done', 'needs_review'].includes(e.status)) activate('reviewer', 5000); break;
+  }
+}
+function persistentStates() {
+  const st = {};
+  const tasks = S.directives.filter(d => !CLOSED.includes(d.status)).flatMap(d => d.tasks || []);
+  for (const t of (S.org?.teams || [])) {
+    const mine = tasks.filter(x => x.team === t.id && !['done', 'cancelled'].includes(x.status));
+    st[t.id] = mine.some(x => x.status === 'blocked') ? 'blocked' : mine.some(x => x.status === 'needs_approval') ? 'approval'
+      : mine.some(x => x.status === 'in_progress') ? 'working' : mine.some(x => x.status === 'waiting') ? 'waiting' : mine.length ? 'queued' : '';
+    const n = nodes[t.id];
+    if (n?.sub) {
+      const cur = mine.find(x => x.status === 'in_progress') || mine[0];
+      n.sub.textContent = cur ? `${cur.id} · ${cur.status.replace('_', ' ')}` : `${t.lead} · idle`;
+    }
+  }
+  const pend = waitingOnYou().n; // one per order ready for your decision (+ questions)
+  st.boss = pend ? 'approval' : '';
+  st['approvals-clerk'] = pend ? 'approval' : '';
+  const open = S.directives.filter(d => d.status === 'planning').length;
+  st.cos = open ? 'working' : '';
+  if (S.directives.some(d => d.status === 'in_progress' && d.tasks?.some(t => t.status === 'needs_review'))) st.reviewer = 'working';
+  return { st, pend };
+}
+function paintStates() {
+  if (!built) return;
+  const { st, pend } = persistentStates();
+  const now = Date.now();
+  for (const [id, n] of Object.entries(nodes)) {
+    n.g.dataset.state = st[id] || '';
+    n.g.classList.toggle('is-active', (transient[id] || 0) > now);
+  }
+  // approvals badge on the Boss
+  const g = nodes.boss.g; g.querySelector('.badge')?.remove();
+  if (pend) {
+    const b = el('g', { class: 'badge' }, g);
+    el('circle', { cx: nodes.boss.x + nodes.boss.w / 2 - 2, cy: nodes.boss.y - nodes.boss.h / 2 + 2, r: 10 }, b);
+    const t = el('text', { x: nodes.boss.x + nodes.boss.w / 2 - 2, y: nodes.boss.y - nodes.boss.h / 2 + 6, 'text-anchor': 'middle' }, b); t.textContent = pend;
+  }
+}
+setInterval(paintStates, 500);
+
+// ---------- Claude usage ----------
+let USE = null;
+const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n));
+const fmt$ = v => !v ? '$0' : v < 0.01 ? '<$0.01' : '$' + (v < 100 ? v.toFixed(2) : v.toFixed(0));
+const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const ownerName = id => id === 'boss' ? 'You (direct)' : id === 'cos' ? 'Second Boss' : teamName(id);
+const ownerColor = id => nodes[id]?.color || cssVar('--gold');
+const modelName = m => String(m || '?').replace('claude-', '').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/^./, c => c.toUpperCase());
+
+function meter(label, w) {
+  if (!w || w.pct == null) return '';
+  if (w.resetsAt && w.resetsAt <= Date.now()) // saved reading is from before the reset — don't show the old %
+    return `<div class="meter"><div class="lab"><span>${label} · reset ${new Date(w.resetsAt).toLocaleDateString([], { weekday: 'short' })} ${hhmm(w.resetsAt)}</span><b>0% used</b></div>
+    <div class="track" role="meter" aria-label="${label}" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><i style="width:0%"></i></div></div>`;
+  const p = Math.max(0, Math.min(100, w.pct));
+  const cls = p >= 90 ? 'crit' : p >= 75 ? 'warn' : '', icon = p >= 90 ? '⚠ ' : p >= 75 ? '▲ ' : '';
+  const sameDay = w.resetsAt && new Date(w.resetsAt).toDateString() === new Date().toDateString();
+  const reset = w.resetsAt ? ` · resets ${sameDay ? '' : new Date(w.resetsAt).toLocaleDateString([], { weekday: 'short' }) + ' '}${hhmm(w.resetsAt)}` : '';
+  return `<div class="meter ${cls}"><div class="lab"><span>${label}${reset}</span><b>${icon}${Math.round(p)}% used</b></div>
+    <div class="track" role="meter" aria-label="${label}" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div></div>`;
+}
+function spark(arr, costs) {
+  const W = 300, H = 48, n = arr.length, gap = 1, bw = (W - gap * (n - 1)) / n, max = Math.max(1, ...arr);
+  let s = `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Claude tokens per minute over the last hour"><line x1="0" y1="${H - .5}" x2="${W}" y2="${H - .5}"/>`;
+  arr.forEach((v, i) => {
+    const h = v ? Math.max(2, (H - 2) * v / max) : 0, x = i * (bw + gap), ago = n - 1 - i;
+    s += `<g><title>${ago === 0 ? 'This minute' : ago + ' min ago'}: ${fmtTok(v)} tokens · ${fmt$(costs[i])} est</title><rect class="hit" x="${x}" y="0" width="${bw + gap}" height="${H}"/><rect class="b" x="${x}" y="${H - 1 - h}" width="${bw}" height="${h}" rx="1"/></g>`;
+  });
+  return s + '</svg>';
+}
+function renderUsage() {
+  const u = USE; if (!u) return;
+  const T = u.totals, now = Date.now();
+  let h = '<div class="use-grid">' + [['Today', T.today], ['Last 5 hours', T.h5], ['Last 7 days', T.week]].map(([k, x]) =>
+    `<div class="use-num" title="${fmtTok(x.tokens)} tokens (${fmtTok(x.output)} written by Claude) · ${x.msgs} replies · estimated at API prices"><b>${fmt$(x.cost)}</b><small>${k} · ${fmtTok(x.tokens)} tok</small></div>`).join('') + '</div>';
+  const lim = u.limits;
+  if (lim && (lim.fiveHour || lim.sevenDay)) {
+    h += meter('5-hour plan limit', lim.fiveHour) + meter('Weekly plan limit', lim.sevenDay);
+    if (now - lim.at > 10 * 60000) h += `<div class="hint">Plan limits as of ${new Date(lim.at).toDateString() === new Date().toDateString() ? 'today' : new Date(lim.at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} ${hhmm(lim.at)}. They update each time you send a message in a Claude terminal.</div>`;
+  } else h += '<div class="hint">Your plan limits (5-hour and weekly %) show here once you open Claude in a terminal; its status line reports them.</div>';
+  const recent = u.perMin.slice(-5).reduce((a, b) => a + b, 0) / 5;
+  h += `<div class="use-sub">Tokens per minute · last hour <span>${fmtTok(recent)}/min lately</span></div>` + spark(u.perMin, u.perMinCost);
+  h += `<div class="use-sub">Using Claude right now <span>${u.live.length || ''}</span></div>`;
+  h += u.live.length ? u.live.map(x => `<div class="live-row"><i class="pulse" style="background:${ownerColor(x.owner)}"></i>
+      <span class="nm">${esc(ownerName(x.owner))}${x.task ? ' · ' + esc(x.task) : ''}${x.agent ? ' · ' + esc(x.agent) : ''}</span>
+      <span class="v">${esc(modelName(x.model))} · ${fmtTok(x.tokens60)}/min</span></div>`).join('') : '<div class="hint">Nobody is using Claude this minute.</div>';
+  const owners = Object.entries(u.perOwner).sort((a, b) => b[1].cost - a[1].cost);
+  const maxc = Math.max(1e-9, ...owners.map(([, x]) => x.cost));
+  h += `<div class="use-sub">Today by team <span>${fmt$(T.today.cost)} est</span></div>`;
+  h += owners.length ? owners.map(([id, x]) => `<div class="tbar" title="${esc(ownerName(id))}: ${fmtTok(x.tokens)} tokens · ${x.msgs} replies · ${fmt$(x.cost)} est">
+      <span class="nm">${esc(ownerName(id))}</span><span class="tr"><i style="width:${Math.max(1, 100 * x.cost / maxc)}%;background:${ownerColor(id)}"></i></span>
+      <span class="v"><b>${fmt$(x.cost)}</b> · ${fmtTok(x.tokens)}</span></div>`).join('') : '<div class="hint">No Claude use yet today.</div>';
+  const ms = Object.entries(u.perModel).sort((a, b) => b[1].cost - a[1].cost);
+  if (ms.length) h += '<div class="use-sub">By model · today</div><div class="models">' + ms.map(([m, x]) => `<span class="chip" title="${fmtTok(x.tokens)} tokens · ${x.msgs} replies">${esc(modelName(m))} · ${fmt$(x.cost)}</span>`).join('') + '</div>';
+  $('usage').innerHTML = h;
+}
+function paintUsage() {
+  if (!built || !USE) return;
+  const liveBy = {};
+  for (const x of USE.live) liveBy[x.owner] = (liveBy[x.owner] || 0) + x.tokens60;
+  const now = Date.now();
+  for (const id of ['boss', 'cos', ...(S.org?.teams || []).map(t => t.id)]) {
+    const n = nodes[id]; if (!n?.u) continue;
+    const l = liveBy[id], c = USE.perOwner[id]?.cost;
+    n.u.textContent = l ? `● ${fmtTok(l)} tok/min` : c ? `${fmt$(c)} today` : '';
+    n.u.classList.toggle('on', !!l);
+    n.g.style.setProperty('--hd', l > 2e5 ? '.7s' : l > 5e4 ? '1.1s' : '1.6s'); // glow beats faster with more tokens
+  }
+  for (const x of USE.live) if (x.tokens60 && now - x.last < 30000) {
+    if (x.owner !== 'boss') transient[x.owner] = Math.max(transient[x.owner] || 0, now + 4000);
+    const a = x.agent && `${x.owner}/${x.agent}`; if (a && nodes[a]) transient[a] = Math.max(transient[a] || 0, now + 4000);
+  }
+}
+const taskCost = id => USE?.perTask?.[id]?.cost || 0;
+
+// ---------- side panels ----------
+function teamName(id) { return S.org?.teams.find(t => t.id === id)?.name || (id === 'hq' ? 'HQ' : id); }
+function who(id) {
+  if (!id) return '';
+  if (id === 'boss') return 'You'; if (id === 'cos') return 'Second Boss';
+  const hq = S.org?.hqAgents.find(a => a.id === id); if (hq) return hq.title;
+  const [t, a] = String(id).split('/');
+  const team = S.org?.teams.find(x => x.id === t);
+  if (team && a) return team.agents.find(x => x.id === a)?.title || a;
+  if (team) return team.name;
+  return id;
+}
+// what is waiting on the Boss: planner questions, finished work to review, outward actions to approve
+// one review + approval chain per order: an order needs you once, when every team has finished
+function waitingOnYou() {
+  const live = S.directives.filter(d => !CLOSED.includes(d.status));
+  const w = {
+    questions: live.filter(d => d.status === 'question'),
+    orders: live.filter(d => d.status === 'review'),
+    approvals: S.approvals.filter(a => a.status === 'pending' && !a.directive), // HQ-level only (no order)
+    send: (S.outward || []).filter(a => a.exec?.status !== 'sent' && a.draft),   // approved email, Send now ready
+    todo: (S.outward || []).filter(a => a.exec?.status !== 'sent' && !a.draft),  // approved, but done by hand / waits on them
+    sent: (S.outward || []).filter(a => a.exec?.status === 'sent'),
+  };
+  // only real decisions + ready-to-send emails count as "waiting for approval"
+  w.n = w.questions.length + w.orders.length + w.approvals.length + w.send.length;
+  return w;
+}
+const activeOrders = () => S.directives.filter(d => !CLOSED.includes(d.status));
+function renderSide() {
+  renderCollabLinks();
+  const w = waitingOnYou(), nWait = w.n;
+  const todayN = S.directives.filter(d => sameDay(d.created, new Date())).length;
+  const nReq = (S.requests || []).filter(r => r.kind === 'order').length;
+  const B = S.briefing || {};
+  const stats = [
+    ['update', B.running ? 'Getting update…' : (B.at ? 'Update · ' + new Date(B.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Update'), B.running ? '⏳' : '📰', B.running ? 'planning' : ''],
+    ['approval', 'Waiting for approval', nWait, nWait ? 'alert' : ''],
+    ['progress', 'In progress', activeOrders().length + nReq],
+    ['history', 'History', `${todayN} today`],
+    ['archive', followDue().length ? `Archive · ${followDue().length} follow-up${followDue().length > 1 ? 's' : ''} due` : 'Archive', S.directives.filter(d => d.archived).length || '🗄', followDue().length ? 'alert' : ''],
+  ];
+  if (PHONE?.links?.length) stats.push(['phone', 'Open on phone', '📱']);
+  if (USE) {
+    stats.push(['usage', 'Claude today (est)', fmt$(USE.totals.today.cost)]);
+    const p = USE.limits?.fiveHour?.pct;
+    if (p != null) stats.push(['usage', '5-hour plan used', Math.round(p) + '%', p >= 75 ? 'alert' : '']);
+  }
+  $('stats').innerHTML = stats.map(([id, k, v, c]) => `<button class="stat ${c || ''}" data-stat="${id}" title="Open ${esc(k.toLowerCase())}"><b>${v}</b><small>${k}</small></button>`).join('');
+
+  // live tracker under the order box: every order still moving, newest first
+  const reqs = (S.requests || []).filter(r => r.kind === 'order').slice().reverse().map(r => `<button class="trk" data-stat="progress">
+      <span class="tt"><b>new</b> ${esc(r.text.slice(0, 80))}</span>${stepper(r.exited ? { i: 0, tone: 'red' } : { i: 0 })}
+      <span class="nowline">${r.exited ? '<b>The Second Boss stopped before creating the order.</b> Open to see why.' : '<b>Second Boss</b> is reading your order…'}</span></button>`);
+  const rows = activeOrders().slice().reverse().map(d => { const nl = nowLine(d); return `<button class="trk" data-order="${esc(d.id)}">
+      <span class="tt"><b>${esc(d.id)}</b> ${esc(d.title)}</span>${stepper(stageOf(d))}${nl ? `<span class="nowline">${nl}</span>` : ''}</button>`; });
+  $('tracker').innerHTML = [...reqs, ...rows].slice(0, 4).join('') + ([...reqs, ...rows].length > 4 ? `<button class="linkish hint" data-stat="progress">+ ${[...reqs, ...rows].length - 4} more in progress</button>` : '');
+}
+$('tracker').addEventListener('click', e => {
+  const o = e.target.closest('[data-order]');
+  if (o) return openDrawer('order', o.dataset.order, false);
+  const s = e.target.closest('[data-stat]'); if (s) openDrawer('list', s.dataset.stat, false);
+});
+// ---------- order stage ----------
+const STEPS = ['Received', 'Planning', 'Working', 'Your decision', 'Done'];
+function stageOf(d) {
+  const ts = (d.tasks || []).filter(t => t.status !== 'cancelled');
+  const has = s => ts.some(t => t.status === s);
+  if (d.status === 'reported') return { i: 5 };
+  if (d.status === 'cancelled') return { i: -1 };
+  if (d.status === 'archived') return { i: -1 };
+  if (d.status === 'question') return { i: 1, tone: 'amber' };
+  if (!ts.length) return { i: 1 };
+  if (has('blocked')) return { i: 2, tone: 'red' };
+  if (d.status === 'review') return { i: 3, tone: 'violet' };
+  if (has('approved') && !['queued', 'in_progress', 'waiting'].some(has)) return { i: 4, tone: 'amber' }; // being carried out
+  if (d.status === 'done') return { i: 4 };
+  return { i: 2 };
+}
+// the order's status in plain words (used on every card and in History)
+function stageLabel(d) {
+  const ts = (d.tasks || []);
+  if (d.status === 'in_progress' && ts.some(t => t.status === 'approved')) return 'Approved — being carried out';
+  return { question: 'Needs your answer', review: 'Waiting for your decision', needs_approval: 'Waiting for your decision', planning: 'Planning',
+    in_progress: 'In progress', blocked: 'Blocked', done: 'Done — ready to close', reported: 'Finished', cancelled: 'Cancelled', archived: 'Archived' }[d.status] || d.status.replace('_', ' ');
+}
+function stepper(sg) {
+  return `<div class="steps" role="img" aria-label="Stage: ${esc(STEPS[Math.min(sg.i, STEPS.length - 1)] || 'cancelled')}">${STEPS.map((s, k) =>
+    `<div class="step ${k < sg.i ? 'done' : k === sg.i ? 'now ' + (sg.tone || '') : ''}"><i></i><span>${k < sg.i ? '✓ ' : ''}${s}</span></div>`).join('')}</div>`;
+}
+// latest thing that happened on this order, in plain words
+function nowLine(d) {
+  if (CLOSED.includes(d.status)) return '';
+  const ids = new Set((d.tasks || []).map(t => t.id));
+  const ans = (S.requests || []).find(r => r.kind === 'answer' && r.directive === d.id);
+  if (ans) return '<b>Second Boss</b> is planning with your answer…';
+  if (d.status === 'question') return '<b>Second Boss</b> wants to confirm the plan with you — no team starts until you answer.';
+  if (d.status === 'done') return '<b>All tasks accepted.</b>';
+  if (d.status === 'review') return '<b>All teams finished</b> — one decision for the whole order in “Waiting for approval”.';
+  if ((d.tasks || []).some(t => t.status === 'approved')) {
+    const mine = (S.outward || []).filter(a => a.directive === d.id && a.exec?.status !== 'sent');
+    if (mine.length && !mine.some(a => a.draft)) return '<b>Approved ✓</b> — your to-do: send it by hand / waiting for their reply. Tap to see what to do.';
+    return '<b>Approved — ready to send.</b> Tap “Send now” in Waiting for approval, or ask in the Claude chat.';
+  }
+  const e = [...events].reverse().find(e => e.directive === d.id || ids.has(e.task));
+  if (!e) return (d.tasks || []).length ? '' : '<b>Second Boss</b> is planning…';
+  return `<b>${esc(who(e.actor))}</b> · ${esc(e.text)} <span class="hint">· ${esc(ago(e.ts))}</span>`;
+}
+function ago(ts) {
+  const s = Math.max(0, (Date.now() - new Date(ts)) / 1000);
+  return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(ts).toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
+
+// ---------- detail drawer: click a team, member, or task ----------
+const DR = { kind: null, id: null, back: [], detail: null, loading: false, lastFetch: 0 };
+function mdInline(s) {
+  return s.replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+// tiny markdown: escape first, then headings, lists, tables, code, bold — enough for team reports
+function md(src) {
+  const lines = esc(src || '').replace(/\r/g, '').split('\n'), out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { const b = []; i++; while (i < lines.length && !/^```/.test(lines[i])) b.push(lines[i++]); i++; out.push(`<pre>${b.join('\n')}</pre>`); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => mdInline(c.trim()));
+      const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+      out.push('<table>' + body.map((r, k) => `<tr>${cells(r).map(c => k === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join('')}</tr>`).join('') + '</table>');
+      continue;
+    }
+    const h = l.match(/^(#{1,4})\s+(.*)$/); if (h) { out.push(`<h${h[1].length}>${mdInline(h[2])}</h${h[1].length}>`); i++; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+      const ordered = /^\s*\d/.test(l), items = [];
+      while (i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*+]|\d+[.)])\s+/, ''));
+      out.push(`<${ordered ? 'ol' : 'ul'}>${items.map(x => `<li>${mdInline(x.replace(/^\[( |x)\]\s*/i, m => m.includes('x') ? '☑ ' : '☐ '))}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`);
+      continue;
+    }
+    if (!l.trim()) { i++; continue; }
+    const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|\s*([-*+]|\d+[.)])\s|\s*\|)/.test(lines[i])) p.push(lines[i++]);
+    if (!p.length) p.push(lines[i++]);
+    out.push(`<p>${mdInline(p.join('<br>'))}</p>`);
+  }
+  return out.join('');
+}
+const tm = id => S.org?.teams.find(t => t.id === id);
+const allTasks = () => S.directives.flatMap(d => d.tasks || []);
+const openTask = t => !['done', 'cancelled'].includes(t.status) && !CLOSED.includes(S.directives.find(d => d.id === t.directive)?.status);
+const tsShort = ts => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? hhmm(ts) : d.toLocaleDateString([], { day: 'numeric', month: 'short' }); };
+function taskCard(t) {
+  const last = t.notes?.[t.notes.length - 1];
+  return `<button class="card" data-task="${esc(t.id)}"><div class="tt"><span class="pill ${esc(t.status)}">${esc(t.status.replace('_', ' '))}</span><b>${esc(t.id)}</b> ${esc(t.title)}${taskCost(t.id) ? ` <span class="hint">${fmt$(taskCost(t.id))}</span>` : ''}</div>
+    ${last ? `<div class="note">${esc(last.text)} · ${esc(ago(last.ts))}</div>` : ''}</button>`;
+}
+function stepsList(evs, liveId) {
+  if (!evs.length) return '<div class="empty">Nothing yet.</div>';
+  return `<ul class="steps-list">${evs.map((e, k) => `<li class="${k === 0 && liveId ? 'live' : ''}"><span class="ts">${esc(tsShort(e.ts))}</span><span class="what">${e.task ? `<button class="linkish" data-task="${esc(e.task)}"><b>${esc(e.task)}</b></button> · ` : ''}${esc(e.task ? e.text.replace(new RegExp('^' + e.task + '\\s*(→\\s*)?'), '') : e.text)}</span></li>`).join('')}</ul>`;
+}
+const isLive = id => (transient[id] || 0) > Date.now();
+
+function viewTeam(id) {
+  const t = tm(id), mine = allTasks().filter(x => x.team === id);
+  const open = mine.filter(openTask), fin = mine.filter(x => x.status === 'done').slice(-5).reverse();
+  const today = USE?.perOwner?.[id];
+  const evs = events.filter(e => e.actor === id || String(e.actor).startsWith(id + '/') || e.target === id && e.type !== 'tool').slice(-25).reverse();
+  const head = { title: t.name, sub: `${t.lead} · ${modelName(t.model)} · folder ${t.folder}`, color: t.color };
+  const body = `
+    <div class="sec"><div class="kv"><div><small>Status</small><b>${open.some(x => x.status === 'in_progress') ? '● Working' : open.length ? 'Has work waiting' : 'Idle'}</b></div>
+      <div><small>Claude today (est)</small><b>${today ? fmt$(today.cost) + ' · ' + fmtTok(today.tokens) + ' tok' : '$0'}</b></div>
+      <div><small>Budget per run</small><b>${t.budgetUsd ? '$' + t.budgetUsd : '—'}</b></div></div></div>
+    <div class="sec"><h4>Working on now <span>${open.length}</span></h4>${open.length ? open.map(taskCard).join('') : '<div class="empty">No open tasks. The team only works on your orders.</div>'}</div>
+    ${id === DESIGN() ? designLibrarySec() : ''}
+    <div class="sec"><h4>Team members</h4><div class="ag-chips">${t.agents.map(a => `<button class="ag-chip ${isLive(id + '/' + a.id) ? 'on' : ''}" data-node="${esc(id + '/' + a.id)}">${isLive(id + '/' + a.id) ? '● ' : ''}${esc(a.title)}</button>`).join('')}</div></div>
+    <div class="sec"><h4>Live steps</h4>${stepsList(evs, isLive(id) && id)}</div>
+    ${fin.length ? `<div class="sec"><h4>Recently finished</h4>${fin.map(taskCard).join('')}</div>` : ''}`;
+  return { head, body };
+}
+// ---- Brand & Design: design library (one collection per concept / creator / company folder) ----
+function designLibrarySec() {
+  const C = DET['designs:all'];
+  if (!C || Date.now() - (C.at || 0) > 20000) fetchDet('designs', 'all');
+  const cols = C?.data?.collections;
+  if (!cols) return `<div class="sec"><h4>Design library</h4><div class="empty">${C?.err ? 'Couldn’t load the designs.' : 'Loading designs…'}</div></div>`;
+  const kinds = [...new Set(cols.map(c => c.kind))], whos = [...new Set(cols.map(c => c.for).filter(Boolean))];
+  const f = DR.dlf || 'all', q = (DR.dlq || '').trim().toLowerCase();
+  const show = cols.filter(c => (f === 'all' || c.kind === f || c.for === f) && (!q || `${c.title} ${c.kind} ${c.for} ${c.concept} ${c.desc} ${c.images.map(i => i.name).join(' ')} ${(c.docs || []).map(d => d.name + ' pdf').join(' ')}`.toLowerCase().includes(q)));
+  const chip = (v, label) => `<button class="ag-chip ${f === v ? 'on' : ''}" data-dlf="${esc(v)}">${esc(label)}</button>`;
+  const total = cols.reduce((s, c) => s + c.count, 0), pdfs = cols.reduce((s, c) => s + (c.docs || []).length, 0);
+  return `<div class="sec"><h4>Design library <span>${total} designs${pdfs ? ` · ${pdfs} PDF${pdfs === 1 ? '' : 's'}` : ''} · ${cols.length} collections</span></h4>
+    <input class="inp" id="dlQ" type="search" placeholder="Search designs (creator, company, concept, file…)" aria-label="Search designs" value="${esc(DR.dlq || '')}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+    <div class="ag-chips" style="margin-bottom:10px">${chip('all', 'All')}${kinds.map(k => chip(k, k)).join('')}${whos.map(w => chip(w, 'For ' + w)).join('')}</div>
+    ${show.length ? show.map(colCard).join('') : '<div class="empty">No collection matches.</div>'}</div>`;
+}
+const fmtSize = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const pdfTile = d => d.thumb ? `<span class="pdft"><img loading="lazy" src="${imgUrl(d.thumb)}" alt="${esc(d.name)}"><i>PDF</i></span>` : `<span class="pdft none"><i>PDF</i></span>`;
+function pdfCards(docs) {
+  return `<div class="pdfgrid">${docs.map(d => `<a class="pdfcard" href="${imgUrl(d.p)}" target="_blank" rel="noopener" title="Open ${esc(d.name)} in a new tab">
+    ${pdfTile(d)}<span class="pn">${esc(d.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' '))}</span>
+    <span class="hint">${fmtSize(d.size)} · ${esc(new Date(d.mtime).toLocaleDateString([], { day: 'numeric', month: 'short' }))} · <b>Open PDF ↗</b></span></a>`).join('')}</div>`;
+}
+function colCard(c) {
+  const docs = c.docs || [], n = c.count + docs.length;
+  const tiles = [...docs.map(pdfTile), ...c.images.map(i => `<img loading="lazy" src="${imgUrl(i.p)}" alt="${esc(i.name)}">`)];
+  const what = [c.count ? `${c.count} design${c.count === 1 ? '' : 's'}` : '', docs.length ? `${docs.length} PDF${docs.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+  return `<div class="card tap colcard" data-col="${esc(c.id)}">
+    <div class="tt"><b>${esc(c.title)}</b><span class="pill">${esc(c.kind)}</span>${c.private ? '<span class="pill blocked">private</span>' : ''}<span class="openhint" style="margin-left:auto">${esc(what)} · Open ›</span></div>
+    <div class="note">${c.for ? `For <b>${esc(c.for)}</b> · ` : ''}updated ${esc(new Date(c.updated).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))}${c.orders.length ? ` · from ${c.orders.map(o => esc(o)).join(', ')}` : ''}</div>
+    <div class="strip">${tiles.slice(0, 4).join('')}${n > 4 ? `<span class="more">+${n - 4}</span>` : ''}</div></div>`;
+}
+function viewCollection(id) {
+  const C = DET['designs:all'], c = C?.data?.collections?.find(x => x.id === id);
+  if (!c) { if (!C) fetchDet('designs', 'all'); return { head: { title: 'Designs', sub: 'loading…' }, body: '<div class="empty">Loading…</div>' }; }
+  const t = tm(DESIGN());
+  const docs = c.docs || [];
+  const what = [c.count ? `${c.count} design${c.count === 1 ? '' : 's'}` : '', docs.length ? `${docs.length} PDF${docs.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+  const head = { title: c.title, sub: `${c.kind}${c.for ? ' · for ' + c.for : ''} · ${what}`, color: t?.color };
+  const body = `
+    <div class="sec gist"><dl>
+      <dt>Type</dt><dd>${esc(c.kind)}${c.private ? ' · <b class="tbc">private — not for posting or sale</b>' : ''}</dd>
+      ${c.for ? `<dt>For</dt><dd>${esc(c.for)}</dd>` : ''}${c.concept ? `<dt>Concept</dt><dd>${esc(c.concept)}</dd>` : ''}
+      ${c.desc ? `<dt>About</dt><dd>${esc(c.desc.replace(/\*\*/g, ''))}</dd>` : ''}
+      ${c.orders.length || c.tasks.length ? `<dt>Orders</dt><dd>${c.orders.map(o => `<button class="linkish" data-order="${esc(o)}"><b>${esc(o)}</b></button>`).join(' · ')}${c.tasks.length ? ` <span class="hint">(${c.tasks.map(x => `<button class="linkish" data-task="${esc(x)}">${esc(x)}</button>`).join(', ')})</span>` : ''}</dd>` : ''}
+      <dt>Folder</dt><dd><code>${esc(c.id)}</code></dd></dl></div>
+    ${docs.length ? `<div class="sec"><h4>Documents <span>tap to open the PDF (print it from there)</span></h4>${pdfCards(docs)}</div>` : ''}
+    ${c.images.length ? `<div class="sec"><h4>Designs <span>tap to view full screen</span></h4>${gallery(c.images)}</div>` : ''}
+    ${c.readme ? `<details class="fold"><summary>Design notes (README)</summary><div class="doc">${md(c.readme)}</div></details>` : ''}`;
+  return { head, body };
+}
+function viewAgent(id) {
+  const [teamId, aid] = id.split('/');
+  const t = tm(teamId), a = t?.agents.find(x => x.id === aid);
+  const asks = events.filter(e => e.type === 'agent_start' && e.target === id).slice(-20).reverse();
+  const done = events.filter(e => e.type === 'agent_done' && e.actor === id);
+  const live = isLive(id);
+  const head = { title: a?.title || aid, sub: `${t?.name || teamId} · ${a?.model || ''} · reports to ${t?.lead || 'the lead'}`, color: t?.color };
+  const now = live && asks[0] ? `<div class="card"><div class="tt"><span class="pill in_progress">working</span><b>${esc(asks[0].text.replace(/^[^:]+started:\s*/, ''))}</b></div><div class="note">started ${esc(ago(asks[0].ts))}${asks[0].task ? ' · for ' + esc(asks[0].task) : ''}</div></div>` : '<div class="empty">Not working right now.</div>';
+  const body = `
+    <div class="sec"><h4>Working on now</h4>${now}</div>
+    <div class="sec"><h4>What they were asked to do <span>${asks.length} recent · ${done.length} finished</span></h4>
+      ${asks.length ? stepsList(asks.map(e => ({ ...e, text: e.text.replace(/^[^:]+started:\s*/, '') })), live) : '<div class="empty">Their lead hasn’t used them yet.</div>'}</div>
+    <div class="sec"><button class="btn" data-node="${esc(teamId)}">← ${esc(t?.name || 'team')}</button></div>`;
+  return { head, body };
+}
+function viewHQ(id) {
+  const ha = S.org?.hqAgents.find(x => x.id === id);
+  const evs = events.filter(e => (e.actor === id || e.target === id) && e.type !== 'tool').slice(-25).reverse();
+  let top = '';
+  if (id === 'boss') {
+    const w = waitingOnYou();
+    top = w.n ? decisionCards(w) : '<div class="sec"><div class="empty">Nothing needs you right now.</div></div>';
+  } else if (id === 'cos' || id === 'planner') {
+    const open = S.directives.filter(d => !CLOSED.includes(d.status)).reverse();
+    top = `<div class="sec"><h4>Open orders <span>${open.length}</span></h4>${open.length ? open.map(d => `<div class="card"><div class="tt"><b>${esc(d.id)}</b> ${esc(d.title)} <span class="pill ${esc(d.status)}">${esc(stageLabel(d))}</span></div>${stepper(stageOf(d))}<div class="note">${nowLine(d)}</div></div>`).join('') : '<div class="empty">No open orders.</div>'}</div>`;
+  } else if (id === 'reviewer') {
+    const rv = allTasks().filter(t => t.status === 'needs_review' && openTask(t));
+    top = `<div class="sec"><h4>Waiting for review <span>${rv.length}</span></h4>${rv.length ? rv.map(taskCard).join('') : '<div class="empty">Nothing waiting.</div>'}<div class="hint">You can review here yourself, or run /status and the Quality Reviewer checks them.</div></div>`;
+  } else if (id === 'approvals-clerk') {
+    const ap = S.approvals.filter(a => a.status === 'pending');
+    top = `<div class="sec"><h4>Pending approvals <span>${ap.length}</span></h4>${ap.length ? ap.map(a => `<div class="card"><div class="tt"><b>${esc(a.id)}</b> ${esc(a.action)}</div>${a.details ? `<div class="note">${esc(a.details)}</div>` : ''}</div>`).join('') : '<div class="empty">Nothing pending.</div>'}</div>`;
+  }
+  const head = id === 'boss' ? { title: 'You — the Boss', sub: 'Everything waiting on you' }
+    : id === 'cos' ? { title: S.org.secondBoss.title, sub: `${S.org.secondBoss.role} · ${modelName(S.org.secondBoss.model)} · plans, delegates, reviews, reports` }
+    : { title: ha?.title || id, sub: `${ha?.does || ''} · ${ha?.model || ''}` };
+  return { head, body: top + `<div class="sec"><h4>Recent activity</h4>${stepsList(evs, isLive(id) && id)}</div>` };
+}
+// ---- header buttons: open orders, teams working, history ----
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fromYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+function orderMini(d) {
+  const ts = (d.tasks || []).filter(t => t.status !== 'cancelled');
+  const cost = (d.tasks || []).reduce((s, t) => s + taskCost(t.id), 0);
+  const nl = nowLine(d);
+  return `<div class="card tap" data-order="${esc(d.id)}"><div class="tt"><b>${esc(d.id)}</b> ${esc(d.title)}${cost ? ` <span class="hint">${fmt$(cost)} est</span>` : ''}<span class="openhint" style="margin-left:auto">Open ›</span></div>
+    <div class="note">Status: <span class="pill ${esc(d.status)}">${esc(stageLabel(d))}</span> · ordered ${esc(new Date(d.created).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}${d.updated && d.status === 'reported' ? ` · finished ${esc(new Date(d.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}` : ''}</div>
+    ${d.status === 'cancelled' ? '' : stepper(stageOf(d))}${nl ? `<div class="note">${nl}</div>` : ''}
+    ${d.status === 'done' ? `<div class="row"><button class="btn ok" data-close="${esc(d.id)}">✓ Close order</button><span class="hint">All tasks accepted. Closing files it as finished.</span></div>` : ''}
+    ${d.summary ? `<div class="note">Result: ${esc(d.summary)}</div>` : ''}
+    ${ts.length ? `<div style="margin-top:7px">${ts.map(taskCard).join('')}</div>` : ''}</div>`;
+}
+// ONE decision card per order: every team's result + every outward action, decided together
+function decisionCards(w) {
+  const armed = id => DR.armUntil > Date.now() && DR.armId === id;
+  const q = w.questions.map(d => `<div class="ask"><p>❓ <b>${esc(d.id)}</b> ${esc(d.title)}</p><div class="doc">${md(d.question)}</div>
+    <textarea class="inp" data-ans="${esc(d.id)}" placeholder="Answer the questions, or change the plan…" aria-label="Your answer for ${esc(d.id)}"></textarea>
+    <div class="row"><button class="btn primary" data-answer="${esc(d.id)}">Send answer</button><button class="btn ok" data-answer="${esc(d.id)}" data-go="1">✓ Go ahead as proposed</button></div>
+    <div class="hint">No team starts until you answer. “Go ahead” uses the suggested answers. Either way the teams then start (uses credits).</div></div>`).join('');
+  const o = w.orders.map(d => {
+    const ts = (d.tasks || []).filter(t => ['needs_review', 'needs_approval'].includes(t.status) && !t.requestedBy);
+    const acts = S.approvals.filter(a => a.status === 'pending' && a.directive === d.id);
+    const line = t => [...(t.notes || [])].reverse().find(n => ['needs_review', 'needs_approval'].includes(n.status))?.text || t.title;
+    return `<div class="approval decide" data-dcard="${esc(d.id)}">
+      <div class="meta"><button class="linkish" data-order="${esc(d.id)}"><b>${esc(d.id)}</b> · ${esc(d.title)}</button><span class="openhint">Open order ›</span></div>
+      <h4 class="mini">Results <span>${ts.length}</span></h4>
+      ${ts.map(t => `<label class="res"><input type="checkbox" data-pick="${esc(t.id)}" checked aria-label="Include ${esc(t.id)} if sending back">
+        <span><b>${esc(teamName(t.team))}</b> — ${esc(line(t).slice(0, 220))} <button class="linkish" data-task="${esc(t.id)}">read summary</button></span></label>`).join('')}
+      ${acts.length ? `<h4 class="mini">If you approve, the Second Boss will <span>${acts.length}</span></h4>${acts.map(a => `<label class="res"><input type="checkbox" data-act="${esc(a.id)}" checked aria-label="Include ${esc(a.id)}">
+        <span><b>${esc(a.action)}</b> <button class="linkish" data-appr="${esc(a.id)}"><u>preview</u></button>${a.details ? `<span class="det" style="display:block">${esc(a.details.slice(0, 300))}</span>` : ''}</span></label>`).join('')}
+      ${acts.length > 1 ? '<div class="hint">Untick any action you don’t want (e.g. a duplicate) — only ticked actions are approved.</div>' : ''}` : ''}
+      <textarea class="inp" data-dnote="${esc(d.id)}" placeholder="Optional note — required to send back (what to fix)" aria-label="Your note for ${esc(d.id)}"></textarea>
+      <div class="row"><button class="btn ok" data-od="${esc(d.id)}" data-d="approve">✓ Approve${acts.length ? ' all' : ''}</button>
+        <button class="btn warn" data-od="${esc(d.id)}" data-d="sendback">↩ Send back ticked</button>
+        <button class="btn end${armed(d.id) ? ' arm' : ''}" data-od="${esc(d.id)}" data-d="decline">${armed(d.id) ? 'Click again to decline' : '✕ Decline order'}</button></div>
+      <div class="hint">Approve accepts every result${acts.length ? ' and approves the actions above (carried out in the terminal, where you see the prompt)' : ' and closes the order'}. Send back restarts the ticked teams with your note (uses credits). Decline stops the order.</div></div>`;
+  }).join('');
+  const a = w.approvals.map(a => `<div class="approval tap" data-appr="${esc(a.id)}"><div class="meta">${esc(a.id)} · Second Boss<span class="openhint">Preview ›</span></div><p>${esc(a.action)}</p>${a.details ? `<div class="det">${esc(a.details)}</div>` : ''}
+    <div class="row"><button class="btn ok" data-ap="${esc(a.id)}" data-d="approve">Approve</button><button class="btn no" data-ap="${esc(a.id)}" data-d="reject">Reject</button></div></div>`).join('');
+  const sendCard = a => {
+    const d = a.draft, x = a.exec || {}, sending = x.status === 'sending', arm = DR.armUntil > Date.now() && DR.armId === 'send:' + a.id;
+    return `<div class="approval decide send tap" data-appr="${esc(a.id)}">
+      <div class="meta"><span class="openhint">Preview ›</span><b>${esc(a.directive || a.id)}</b> · ${esc(a.action)}</div>
+      ${d ? `<div class="mailhead"><div><small>From</small>${esc(d.from || '—')}</div><div><small>To</small>${esc(d.to.join(', '))}${d.cc.length ? ` · cc ${esc(d.cc.join(', '))}` : ''}</div><div><small>Subject</small><b>${esc(d.subject)}</b></div></div>
+        <details class="fold"><summary>Read the email</summary><div class="doc">${md(d.body)}</div></details>` : `<div class="det">${esc(a.details || '')}</div>`}
+      ${x.status === 'failed' ? `<div class="note warnline">Not sent: ${esc(x.note)}</div>` : ''}
+      <div class="row">${d ? `<button class="btn ${arm ? 'end arm' : 'primary'}" data-send="${esc(a.id)}" ${sending ? 'disabled' : ''}>${sending ? 'Sending…' : arm ? 'Tap again to send' : x.status === 'failed' ? '↻ Try again' : '➤ Send now'}</button>` : ''}</div>
+      <div class="hint">${d ? 'Sends exactly this email, once, from your Outlook. Or say “send ' + esc(a.directive || a.id) + '” in the Claude chat.' : 'Can’t be sent from here yet — tap this box to see the message and what to do next.'}</div></div>`;
+  };
+  const todo = (w.todo || []).map(a => `<div class="card tap" data-appr="${esc(a.id)}"><div class="tt"><span class="pill in_progress">approved ✓</span><b>${esc(a.directive || a.id)}</b> ${esc(a.action)}<span class="openhint" style="margin-left:auto">Preview ›</span></div>
+      <div class="note">${/\bDM\b|instagram/i.test(a.action) ? 'Send it by hand in Instagram (tap to copy the message).' : 'Waiting for their reply / email address — then the Send now button appears.'}</div>
+      <div class="row" style="margin-top:6px"><button class="btn ok" data-handdone="${esc(a.id)}">✓ I did it myself</button></div></div>`).join('');
+  const s = w.send.map(sendCard).join('') + (w.sent || []).map(a => `<div class="card tap" data-appr="${esc(a.id)}"><div class="tt"><span class="pill done">sent ✓</span><b>${esc(a.directive || a.id)}</b> ${esc(a.action)}</div><div class="note">${esc(tsShort(a.exec.at))} · ${esc(a.exec.note || '')}</div></div>`).join('');
+  return (s ? `<div class="sec"><h4>${w.send.length ? `Approved — ready to send <span>${w.send.length}</span>` : `Sent recently <span>${w.sent.length}</span>`}</h4>${s}</div>` : '') +
+    (q ? `<div class="sec"><h4>Plans to confirm before teams start <span>${w.questions.length}</span></h4>${q}</div>` : '') +
+    (o ? `<div class="sec"><h4>Orders ready for your decision <span>${w.orders.length}</span></h4>${o}</div>` : '') +
+    (a ? `<div class="sec"><h4>Other actions <span>${w.approvals.length}</span></h4>${a}</div>` : '') +
+    (todo ? `<div class="sec"><h4>Already approved — your to-do <span>${w.todo.length}</span></h4>${todo}<div class="hint">These don’t need approving again. Tap “I did it myself” once you’ve sent it, and it moves to done.</div></div>` : '');
+}
+// Outlook needs the normal Claude sign-in (the long-lived token can't use it).
+function signinNote(B) {
+  if (B.loginValid === false) return '<div class="sec warnline">⚠ Your Claude sign-in has expired. Orders and updates still run, but <b>Outlook (mail check, Send now) is paused</b>. At the PC, run <code>claude auth login</code>.</div>';
+  const h = B.loginExp ? (B.loginExp - Date.now()) / 36e5 : 999;
+  return h < 72 ? `<div class="sec warnline">⚠ Your Claude sign-in ends in about ${Math.max(1, Math.round(h))} h. After that, Outlook jobs (mail check, Send now) pause until you run <code>claude auth login</code> at the PC.</div>` : '';
+}
+function viewList(id) {
+  if (id === 'approval') {
+    const w = waitingOnYou(), n = w.n;
+    return { head: { title: 'Waiting for approval', sub: n ? `${n} decision${n > 1 ? 's' : ''} for you — one per order` : 'Nothing needs you right now' },
+      body: n || w.todo.length ? decisionCards(w) : '<div class="empty">All clear. When every team on an order has finished, the order comes here once: its results and any emails/posts to send, decided together.</div>' };
+  }
+  if (id === 'update') {
+    const B = S.briefing || {};
+    const btn = `<button class="btn primary" data-getupdate ${B.running ? 'disabled' : ''}>${B.running ? 'Getting your update…' : (B.at ? '↻ Get a fresh update' : 'Get my update')}</button>`;
+    return { head: { title: 'Update', sub: B.running ? 'The Second Boss is checking your orders and business mail (about 1-2 min)…' : B.at ? `Last update ${new Date(B.at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Orders, business mail and follow-ups in one short briefing' },
+      body: `${signinNote(B)}
+        <div class="sec">${btn}</div>
+        ${B.text ? `<div class="sec card${B.ok === false ? ' warnline' : ''}">${md(B.text)}</div>` : '<div class="empty">No update yet. Tap the button, or type <b>update</b> in the order box. It only reads: nothing is sent, moved or deleted.</div>'}
+        <div class="hint">To act on it, type an order in the box, e.g. “draft a reply to the gift shop” or “tidy my inbox”. Mail changes always show you a preview first; emails go out only with your Send now.</div>` };
+  }
+  if (id === 'archive') {
+    const q = (DR.q || '').trim().toLowerCase();
+    const hit = d => !q || `${d.id} ${d.title} ${d.order || ''} ${d.summary || ''} ${d.archived?.note || ''}`.toLowerCase().includes(q);
+    const arch = S.directives.filter(d => d.archived && hit(d)).sort((a, b) => String(b.archived.at).localeCompare(String(a.archived.at)));
+    const done = S.directives.filter(d => !d.archived && ['reported', 'cancelled'].includes(d.status) && hit(d)).reverse();
+    const due = arch.filter(d => d.archived.followUp && d.archived.followUp <= todayYmd());
+    const fmtD = s => s ? fromYmd(s).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+    const card = d => `<div class="card tap" data-order="${esc(d.id)}"><div class="tt"><b>${esc(d.id)}</b> ${esc(d.title)}<span class="openhint" style="margin-left:auto">Open ›</span></div>
+      <div class="note">${d.archived ? `Archived ${esc(new Date(d.archived.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))}` : `${esc(stageLabel(d))} · ${esc(new Date(d.updated || d.created).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))}`}${d.archived?.followUp ? ` · <b class="${d.archived.followUp <= todayYmd() ? 'tbc' : ''}">follow up ${esc(fmtD(d.archived.followUp))}${d.archived.followUp <= todayYmd() ? ' — due' : ''}</b>` : ''}</div>
+      ${d.archived?.note ? `<div class="note">📝 ${esc(d.archived.note)}</div>` : d.summary ? `<div class="note">${esc(d.summary.slice(0, 200))}</div>` : ''}</div>`;
+    return { head: { title: 'Archive', sub: 'Filed orders — HQ remembers them for follow-ups and future planning' },
+      body: `<div class="sec"><input class="inp" id="archQ" type="search" placeholder="Search past orders (buyer, product, idea…)" aria-label="Search the archive" value="${esc(DR.q || '')}" style="width:100%;box-sizing:border-box"></div>
+        ${due.length ? `<div class="sec"><h4>Follow-ups due <span>${due.length}</span></h4>${due.map(card).join('')}</div>` : ''}
+        <div class="sec"><h4>Archived <span>${arch.length}</span></h4>${arch.length ? arch.map(card).join('') : `<div class="empty">${q ? 'No archived order matches.' : 'Nothing archived yet. Open any order and tap <b>🗄 Archive</b> — it leaves In progress, keeps a follow-up date, and its case file is saved in HQ memory.'}</div>`}</div>
+        ${done.length ? `<details class="fold" ${q ? 'open' : ''}><summary>Finished orders, also in HQ memory (${done.length})</summary>${done.map(card).join('')}</details>` : ''}
+        <div class="hint">HQ memory lives in <code>HQ/knowledge/</code> (on this PC only): a case file per order, your feedback as lessons, and follow-up dates. The Second Boss reads it before planning new orders and in every update.</div>` };
+  }
+  if (id === 'phone') {
+    const links = PHONE?.links || [];
+    setTimeout(drawQR, 0);
+    return { head: { title: 'Open on your phone', sub: 'Same Wi-Fi as this PC' },
+      body: `<div class="sec"><ol class="phone-steps"><li>Connect your phone to the <b>same Wi-Fi</b> as this PC.</li><li>Scan this code with the phone camera (or type the link).</li><li>It stays unlocked on that phone for 30 days.</li></ol>
+        <div id="qr" class="qr" aria-label="QR code for the phone link"></div>
+        ${links.map(l => `<p class="phone-link"><code>${esc(l)}</code></p>`).join('')}
+        <div class="hint">This link contains your private key — don’t share it. Anyone on your Wi-Fi without it only sees a locked page. To change the key, delete <code>HQ/private/dashboard_phone_key.txt</code> and restart the dashboard.</div></div>` };
+  }
+  if (id === 'progress') {
+    const reqs = (S.requests || []).filter(r => r.kind === 'order').slice().reverse();
+    const open = activeOrders().slice().reverse();
+    const live = allTasks().filter(t => t.status === 'in_progress' && openTask(t));
+    const busy = (S.org?.teams || []).filter(t => live.some(x => x.team === t.id));
+    return { head: { title: 'In progress', sub: `${open.length + reqs.length} order${open.length + reqs.length === 1 ? '' : 's'} moving · ${busy.length} team${busy.length === 1 ? '' : 's'} working now` },
+      body: (reqs.length ? `<div class="sec"><h4>Just sent</h4>${reqs.map(r => `<div class="card"><div class="tt"><b>new</b> ${esc(r.text.slice(0, 120))} <span class="pill ${r.exited ? 'blocked' : 'planning'}">${r.exited ? 'Stopped' : 'Received'}</span></div>
+          ${stepper(r.exited ? { i: 0, tone: 'red' } : { i: 0 })}<div class="note">${r.exited ? `The Second Boss stopped before creating the order (exit ${esc(r.code)}).` : 'The Second Boss is reading your order…'}</div>
+          ${r.exited ? `<details class="fold"><summary>Last lines of its log</summary><pre>${esc(r.tail || '(empty)')}</pre></details><button class="btn" data-dismiss="${esc(r.id)}">Dismiss</button>` : ''}</div>`).join('')}</div>` : '') +
+        (busy.length ? `<div class="sec"><h4>Teams working now</h4><div class="ag-chips">${busy.map(t => `<button class="ag-chip on" data-node="${esc(t.id)}">● ${esc(t.name)}</button>`).join('')}</div></div>` : '') +
+        `<div class="sec"><h4>Orders <span>${open.length}</span></h4>${open.length ? open.map(orderMini).join('') : '<div class="empty">Nothing in progress. Give an order in the box above the chart.</div>'}</div>` };
+  }
+  // history
+  const day = DR.date || ymd(new Date()), d0 = fromYmd(day);
+  const list = S.directives.filter(d => sameDay(d.created, d0)).reverse();
+  const isToday = sameDay(d0, new Date());
+  const cost = list.flatMap(d => d.tasks || []).reduce((s, t) => s + taskCost(t.id), 0);
+  const days = [...new Set(S.directives.map(d => ymd(new Date(d.created))))].sort().reverse().slice(0, 10);
+  return { head: { title: 'History', sub: isToday ? 'Orders you gave today' : `Orders you gave on ${d0.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}` },
+    body: `<div class="datebar"><button class="btn" data-day="-1" aria-label="Previous day">‹</button>
+        <input type="date" id="histDate" value="${day}" max="${ymd(new Date())}" aria-label="Pick a date">
+        <button class="btn" data-day="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button>
+        ${isToday ? '' : '<button class="btn" data-day="today">Today</button>'}</div>
+      ${list.length ? `<div class="day-sum"><span class="chip"><b>${list.length}</b> order${list.length > 1 ? 's' : ''}</span>${Object.entries(list.reduce((m, d) => { const k = stageLabel(d); m[k] = m[k] || { n: 0, s: d.status }; m[k].n++; return m; }, {})).map(([k, v]) => `<span class="pill ${esc(v.s)}">${v.n} ${esc(k)}</span>`).join('')}${cost ? `<span class="chip">${fmt$(cost)} est</span>` : ''}</div>` : ''}
+      ${list.length ? list.map(orderMini).join('') : `<div class="empty">No orders on this day.</div>`}
+      ${days.length ? `<div class="sec" style="margin-top:14px"><h4>Days with orders</h4><div class="ag-chips">${days.map(x => `<button class="ag-chip ${x === day ? 'on' : ''}" data-goto="${x}">${esc(fromYmd(x).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}</button>`).join('')}</div></div>` : ''}` };
+}
+// Short first: show the Summary (+ Decision needed); the rest folds away.
+function resultBlock(text) {
+  const parts = text.split(/^(?=#{1,3}\s)/m);
+  const isKey = p => /^#{1,3}\s*(summary|decision needed|recommendation)\b/i.test(p);
+  let short = parts.filter(isKey), rest = parts.filter(p => !isKey(p));
+  if (!short.length) { // older format: first heading block, or the first ~8 lines
+    const lines = text.split('\n');
+    const cut = Math.min(lines.length, 8);
+    short = [lines.slice(0, cut).join('\n')]; rest = [lines.slice(cut).join('\n')];
+  }
+  const restText = rest.join('').trim();
+  const words = restText ? restText.split(/\s+/).length : 0;
+  return `<div class="doc">${md(short.join('\n').trim())}</div>` +
+    (words ? `<details class="fold"><summary>Full detail (${words} words)</summary><div class="doc">${md(restText)}</div></details>` : '');
+}
+function viewTask(id) {
+  const t = allTasks().find(x => x.id === id) || DR.detail?.task;
+  const X = DR.detail && DR.detail.task?.id === id ? DR.detail : null;
+  const team = tm(t?.team);
+  const head = { title: t ? `${t.id} · ${t.title}` : id, sub: t ? `${team?.name || t.team} · ${t.status.replace('_', ' ')}${taskCost(id) ? ' · ' + fmt$(taskCost(id)) + ' est' : ''}` : 'loading…', color: team?.color };
+  if (!X) return { head, body: '<div class="empty">Loading the task…</div>' };
+  const tk = X.task, st = tk.status;
+  const canReview = false; // one decision per order — made on the order card, not per task
+  const dSt = S.directives.find(d => d.id === tk.directive)?.status;
+  const orderNote = ['needs_review', 'needs_approval'].includes(st) && !tk.requestedBy
+    ? `<div class="sec review-box"><p>${dSt === 'review' ? 'All teams on this order have finished. You decide the whole order once — results and any emails/posts together.' : 'This result is ready. The order comes to you once, when the other teams on it have finished too.'}</p>
+       ${dSt === 'review' ? `<div class="row"><button class="btn primary" data-openlist="approval">Decide ${esc(tk.directive)} →</button></div>` : ''}</div>` : '';
+  const armed = DR.armUntil > Date.now() && !DR.armId;
+  const endBtn = ['done', 'cancelled'].includes(st) ? '' : `<button class="btn end${armed ? ' arm' : ''}" data-end="1" title="Stop and cancel this task">${armed ? 'Click again to end' : '■ End task'}</button>`;
+  const rel = [tk.requestedBy && `helping <button class="linkish" data-task="${esc(tk.requestedBy)}"><b>${esc(tk.requestedBy)}</b></button>`,
+    tk.dependsOn?.length && `starts after ${tk.dependsOn.map(d => `<button class="linkish" data-task="${esc(d)}"><b>${esc(d)}</b></button>`).join(', ')}`,
+    ...allTasks().filter(x => x.requestedBy === id).map(x => `asked <button class="linkish" data-task="${esc(x.id)}"><b>${esc(x.id)}</b></button> (${esc(teamName(x.team))}) for help`)].filter(Boolean);
+  const reviewBox = canReview ? `
+    <div class="sec review-box"><p>Your review — read the result below, then decide.</p>
+      <textarea class="inp" id="rvNote" placeholder="Comment or what to fix (needed to send back)" aria-label="Your review comment"></textarea>
+      <div class="row"><button class="btn ok" data-rv="accept">✓ Accept</button><button class="btn warn" data-rv="sendback">↩ Send back &amp; restart team</button><button class="btn" data-rv="comment">Comment only</button>${endBtn}</div>
+      <div class="hint" style="margin-top:6px">Accept marks it done${allTasks().some(x => x.dependsOn?.includes(id)) ? ' and starts the next team’s hand-off' : ''}. Send back adds your fixes to the team’s brief and restarts the lead (uses credits).</div></div>`
+    : `<div class="sec"><h4>Comment</h4><textarea class="inp" id="rvNote" placeholder="Leave a note for the team — they read it on their next run" aria-label="Comment for the team"></textarea>
+      <div class="row"><button class="btn" data-rv="comment">Add comment</button>${endBtn}${st === 'needs_review' && tk.requestedBy ? '<span class="hint">This is a help task — the team that asked checks it.</span>' : ''}</div>
+      ${endBtn ? `<div class="hint" style="margin-top:6px">End task stops the team${st === 'in_progress' ? ' right now' : ''} and cancels it — nothing is restarted and no credits are used. Your comment is saved as the reason.</div>` : ''}</div>`;
+  const hist = (tk.notes || []).slice().reverse().map(n => `<li class="${n.by === 'boss' || /by you/.test(n.text) ? 'boss' : ''} ${esc(n.status)}"><span class="ts">${esc(tsShort(n.ts))}</span><b>${esc(n.status === 'comment' ? 'Your comment' : n.status.replace('_', ' '))}</b> — ${esc(n.text)}</li>`).join('');
+  const evs = (X.events || []).slice().reverse();
+  const body = `
+    ${`<div class="sec"><span class="pill ${esc(st)}">${esc(st.replace('_', ' '))}</span> ${rel.length ? `<span class="hint">· ${rel.join(' · ')}</span>` : ''}</div>`}
+    ${orderNote}
+    ${X.images?.length ? `<div class="sec"><h4>Designs <span>${X.images.length} · tap to view</span></h4>${gallery(X.images)}</div>` : ''}
+    <div class="sec"><h4>Result <span><code>${esc(X.resultPath)}</code></span></h4>${X.result ? resultBlock(X.result) : `<div class="empty">${st === 'in_progress' ? 'The team is still working — the result appears here when they write it.' : 'No result file yet.'}</div>`}</div>
+    ${X.progress ? `<details class="fold"><summary>Team’s progress notes</summary><div class="doc">${md(X.progress)}</div></details>` : ''}
+    <details class="fold" ${X.result ? '' : 'open'}><summary>Brief (what the team was asked)</summary><div class="doc">${md(X.brief || '(no brief file)')}</div></details>
+    ${X.inputs.map(f => `<details class="fold"><summary>Input from another team · ${esc(f.name.replace(id + '--', '').replace('.md', ''))}</summary><div class="doc">${md(f.text)}</div></details>`).join('')}
+    <div class="sec"><h4>History</h4><ul class="hist">${hist || '<li>No history yet.</li>'}</ul></div>
+    <div class="sec"><h4>Live steps <span>${evs.length}</span></h4>${stepsList(evs.slice(0, 40).map(e => ({ ...e, task: null, text: e.text.replace(new RegExp('^' + id + '\\s*(→\\s*)?'), '') })), st === 'in_progress')}</div>
+    ${X.log ? `<details class="fold"><summary>Lead’s log (last lines)</summary><pre>${esc(X.log)}</pre></details>` : ''}
+    ${canReview ? '' : reviewBox}`;
+  return { head, body };
+}
+async function fetchTask(id) {
+  if (DR.loading) return; DR.loading = true; DR.lastFetch = Date.now();
+  try { const r = await fetch('/api/task/' + encodeURIComponent(id)); if (r.ok) DR.detail = await r.json(); } catch {}
+  DR.loading = false;
+  if (DR.kind === 'task' && DR.id === id) renderDrawer();
+}
+// ---- previews: approvals (email / DM drafts) and orders, with designs ----
+const DET = {}; // 'approval:A-0001' → { data, at }
+async function fetchDet(kind, id) {
+  const k = kind + ':' + id; if (DET[k]?.loading) return;
+  DET[k] = { ...(DET[k] || {}), loading: true };
+  try { const r = await fetch(`/api/${kind}/${encodeURIComponent(id)}`); DET[k] = r.ok ? { data: await r.json(), at: Date.now() } : { err: true, at: Date.now() }; }
+  catch { DET[k] = { err: true, at: Date.now() }; }
+  if ((DR.kind === kind && DR.id === id) || kind === 'designs') renderDrawer();
+}
+const imgUrl = p => '/api/file?p=' + encodeURIComponent(p);
+function gallery(imgs) {
+  if (!imgs?.length) return '';
+  return `<div class="gal">${imgs.map(i => `<button class="gal-i" data-img="${esc(i.p)}" title="${esc(i.p)}"><img loading="lazy" src="${imgUrl(i.p)}" alt="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>`;
+}
+// full-screen viewer for designs
+const LB = { list: [], i: 0 };
+function lbShow(list, i) {
+  LB.list = list; LB.i = (i + list.length) % list.length; const p = list[LB.i];
+  let im = $('lbImg'); if (!im) { im = document.createElement('img'); im.id = 'lbImg'; $('lb').prepend(im); }
+  im.alt = p.split('/').pop(); im.src = imgUrl(p); $('lbName').textContent = `${p.split('/').pop()} · ${LB.i + 1} of ${list.length}`; $('lbOpen').href = imgUrl(p); $('lbPrev').hidden = $('lbNext').hidden = list.length < 2; $('lb').hidden = false; $('lbX').focus({ preventScroll: true }); }
+function lbClose() { $('lb').hidden = true; $('lbImg')?.remove(); }
+$('lbX').onclick = lbClose; $('lbPrev').onclick = () => lbShow(LB.list, LB.i - 1); $('lbNext').onclick = () => lbShow(LB.list, LB.i + 1);
+$('lb').addEventListener('click', e => { if (e.target.id === 'lb') lbClose(); });
+document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'ArrowLeft') lbShow(LB.list, LB.i - 1); if (e.key === 'ArrowRight') lbShow(LB.list, LB.i + 1); }, true);
+function copyText(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => true, () => false);
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return Promise.resolve(ok);
+}
+const isTbc = s => !s || /\bTBC\b|to be confirmed|unknown/i.test(s);
+function apprStatus(a) {
+  const x = a.exec || {};
+  if (x.status === 'sent') return `Sent ✓ ${esc(tsShort(x.at))}${x.note ? ' · ' + esc(x.note) : ''}`;
+  if (x.status === 'sending') return 'Sending now…';
+  if (a.status === 'pending') return `Waiting for your decision (decided together with ${esc(a.directive || 'its order')})`;
+  if (a.status === 'approved') return `Approved by you ${esc(tsShort(a.decided))} — not sent yet${x.status === 'failed' ? ` · last try failed: ${esc(x.note || '')}` : ''}`;
+  if (a.status === 'rejected') return `Not approved${a.note ? ' — ' + esc(a.note) : ''}`;
+  return esc(a.status);
+}
+function apprNext(a, X) {
+  const dm = X.docs.find(d => d.kind === 'dm'), em = X.docs.find(d => d.kind === 'email');
+  if (a.exec?.status === 'sent') return 'Done. Nothing more to do.';
+  if (a.status === 'rejected') return 'Nothing — this one was replaced or turned down.';
+  if (a.status === 'pending') return `Decide it with the order: open <b>Waiting for approval</b> and approve or send back ${esc(a.directive || '')}.`;
+  if (dm) return `<b>Send this yourself</b> — the dashboard can’t send ${/instagram|@/i.test(dm.to + dm.from + a.action) ? 'Instagram' : 'social'} messages. Tap <b>Copy message</b> below, then paste it in the DM to <b>${esc(dm.to || 'them')}</b>${dm.from ? ` from <b>${esc(dm.from.split(' (')[0])}</b>` : ''}.`;
+  if (em && X.sendable) return 'Ready. Tap <b>Send now</b> on the “Approved — ready to send” card (Waiting for approval).';
+  if (em && isTbc(em.to)) return '<b>Waiting for their email address.</b> When you have it, tell the Second Boss “the email is …” and a Send now button appears.';
+  if (em) return 'The draft is missing a recipient or subject, so Send now can’t use it yet. Ask the Second Boss to fix the draft.';
+  return 'The Second Boss carries this out when you say so in the Claude chat.';
+}
+function draftPreview(d, i) {
+  if (d.kind === 'dm') return `<div class="sec"><h4>Message preview <span>${esc(d.path.split('/').pop())}</span></h4>
+    <div class="dm"><div class="dmhead"><span>${esc((d.from || 'you').split(' (')[0])}</span><span>→ <b>${esc(d.to || '?')}</b></span></div>
+      <div class="bubble">${esc(d.message || d.text)}</div></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" data-copy="${i}">Copy message</button>${d.message ? `<span class="hint">${d.message.split(/\s+/).length} words</span>` : ''}</div>
+    ${d.rules ? `<div class="hint" style="margin-top:6px">Rules: ${esc(d.rules)}</div>` : ''}
+    ${gallery(d.images)}</div>`;
+  if (d.kind === 'email') return `<div class="sec"><h4>Email preview <span>${esc(d.path.split('/').pop())}</span></h4>
+    <div class="mail"><div class="mailhead"><div><small>From</small>${esc(d.from || '—')}</div>
+      <div><small>To</small>${isTbc(d.to) ? `<span class="tbc">Not known yet</span> <span class="hint">${esc(d.to)}</span>` : esc(d.to)}</div>
+      ${d.cc ? `<div><small>Cc</small>${esc(d.cc)}</div>` : ''}<div><small>Subject</small><b>${esc(d.subject || '—')}</b></div></div>
+      <div class="mbody">${md(d.message || d.text)}</div>
+      ${d.images.length ? `<div class="att"><small>Attachments · ${d.images.length}</small>${gallery(d.images)}</div>` : ''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn" data-copy="${i}">Copy email text</button></div></div>`;
+  return `<div class="sec"><h4>${esc(d.title)} <span>${esc(d.path.split('/').pop())}</span></h4><div class="doc">${md(d.text)}</div>${gallery(d.images)}</div>`;
+}
+function viewAppr(id) {
+  const C = DET['approval:' + id], X = C?.data;
+  const a = X?.approval || S.approvals.find(x => x.id === id);
+  const head = { title: a ? `${a.id} · ${a.action}` : id, sub: a ? `${a.directive || ''}${X?.teamName ? ' · ' + X.teamName : ''} · ${a.status}` : 'loading…', color: 'var(--amber)' };
+  if (!X) return { head, body: `<div class="empty">${C?.err ? 'Couldn’t load this action.' : 'Loading the preview…'}</div>` };
+  const links = [a.directive && `<button class="linkish" data-order="${esc(a.directive)}"><b>${esc(a.directive)}</b> order</button>`,
+    X.task && `<button class="linkish" data-task="${esc(X.task.id)}"><b>${esc(X.task.id)}</b> ${esc(X.task.title)}</button>`].filter(Boolean);
+  const body = `
+    <div class="sec gist"><dl>
+      <dt>What</dt><dd><b>${esc(a.action)}</b></dd>
+      ${a.details ? `<dt>Details</dt><dd>${esc(a.details.replace(/\s*Draft:\s*\S+\.md\.?/g, '').trim() || a.details)}</dd>` : ''}
+      <dt>Status</dt><dd>${apprStatus(a)}</dd>
+      ${links.length ? `<dt>From</dt><dd>${links.join(' · ')}</dd>` : ''}
+    </dl><div class="next">👉 ${apprNext(a, X)}</div></div>
+    ${a.status === 'pending' ? '<div class="sec"><button class="btn primary" data-openlist="approval">Decide it →</button></div>' : ''}
+    ${a.status === 'approved' && !a.exec?.status?.match(/^(sent|sending)$/) && !X.sendable ? `<div class="sec"><button class="btn ok" data-handdone="${esc(a.id)}">✓ I did it myself</button> <span class="hint">Tap after you’ve sent it — it’s recorded as done.</span></div>` : ''}
+    ${X.docs.map(draftPreview).join('')}
+    ${X.images.length ? `<div class="sec"><h4>Designs <span>${X.images.length}</span></h4>${gallery(X.images)}</div>` : ''}
+    ${!X.docs.length && !X.images.length ? '<div class="empty">No draft file is attached to this action.</div>' : ''}
+    ${X.docs.filter(d => d.notes).map(d => `<details class="fold"><summary>Notes in the draft file</summary><div class="doc">${md(d.notes)}</div></details>`).join('')}
+    ${X.docs.length ? `<div class="hint">Files: ${X.docs.map(d => `<code>${esc(d.path)}</code>`).join(', ')}</div>` : ''}`;
+  return { head, body };
+}
+function viewOrder(id) {
+  const d = S.directives.find(x => x.id === id), C = DET['order:' + id], X = C?.data;
+  const head = { title: d ? `${d.id} · ${d.title}` : id, sub: d ? `${stageLabel(d)} · ordered ${new Date(d.created).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : 'loading…' };
+  if (!d) return { head, body: '<div class="empty">Loading the order…</div>' };
+  const ts = (d.tasks || []).filter(t => t.status !== 'cancelled');
+  const acts = S.approvals.filter(a => a.directive === id && a.status !== 'rejected');
+  const old = S.approvals.filter(a => a.directive === id && a.status === 'rejected');
+  const nl = nowLine(d), cost = (d.tasks || []).reduce((s, t) => s + taskCost(t.id), 0);
+  const actRow = a => `<button class="card tap" data-appr="${esc(a.id)}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit"><div class="tt"><span class="pill ${a.exec?.status === 'sent' ? 'done' : a.status === 'approved' ? 'in_progress' : a.status === 'pending' ? 'needs_approval' : ''}">${a.exec?.status === 'sent' ? 'sent ✓' : esc(a.status)}</span><b>${esc(a.id)}</b> ${esc(a.action)}<span class="openhint">Preview ›</span></div></button>`;
+  const body = `
+    <div class="sec gist"><dl>
+      <dt>You asked</dt><dd>${esc((X?.directive?.order || d.order || d.title).slice(0, 600))}</dd>
+      <dt>Status</dt><dd><span class="pill ${esc(d.status)}">${esc(stageLabel(d))}</span>${cost ? ` <span class="hint">${fmt$(cost)} est</span>` : ''}</dd>
+      ${d.summary ? `<dt>Result</dt><dd>${esc(d.summary)}</dd>` : ''}
+    </dl>${d.status === 'cancelled' ? '' : stepper(stageOf(d))}${nl ? `<div class="next">${nl}</div>` : ''}</div>
+    ${d.status === 'question' || d.status === 'review' ? `<div class="sec"><button class="btn primary" data-openlist="approval">${d.status === 'question' ? 'Answer the questions →' : 'Decide this order →'}</button></div>` : ''}
+    ${archiveBox(d)}
+    ${X?.images?.length ? `<div class="sec"><h4>Designs <span>${X.images.length} · tap to view</span></h4>${gallery(X.images)}</div>` : ''}
+    ${acts.length ? `<div class="sec"><h4>Emails, messages &amp; posts <span>${acts.length}</span></h4>${acts.map(actRow).join('')}</div>` : ''}
+    <div class="sec"><h4>Team tasks <span>${ts.length}</span></h4>${ts.length ? ts.map(taskCard).join('') : '<div class="empty">No team tasks yet.</div>'}</div>
+    ${old.length ? `<details class="fold"><summary>Replaced or not approved (${old.length})</summary>${old.map(actRow).join('')}</details>` : ''}
+    ${X?.caseFile ? `<details class="fold"><summary>Case file in HQ memory</summary><div class="doc">${md(X.caseFile)}</div><div class="hint" style="margin-top:6px"><code>HQ/knowledge/orders/${esc(id)}.md</code></div></details>` : ''}`;
+  return { head, body };
+}
+// archive an order (any stage, unless a team is working right now) or reopen it
+function archiveBox(d) {
+  const fmt = s => fromYmd(s).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  if (d.archived) {
+    const due = d.archived.followUp && d.archived.followUp <= todayYmd();
+    return `<div class="sec archbox"><b>🗄 Archived</b> ${esc(new Date(d.archived.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))}${d.archived.note ? ` — ${esc(d.archived.note)}` : ''}
+      ${d.archived.followUp ? `<div class="note" style="margin-top:4px">${due ? '<b class="tbc">Follow-up due</b>' : 'Follow up'} on <b>${esc(fmt(d.archived.followUp))}</b>. Your “update” checks for replies then.</div>` : ''}
+      <div class="row" style="margin-top:8px"><button class="btn" data-unarchive="${esc(d.id)}">↩ Reopen</button><span class="hint">Puts it back in In progress, with its open actions.</span></div></div>`;
+  }
+  if (d.tasks?.some(t => t.status === 'in_progress')) return '';
+  const def = DR.arDate ?? (() => { const x = new Date(); x.setDate(x.getDate() + 7); return ymd(x); })();
+  return `<div class="sec archbox"><b>🗄 Archive this order</b> <span class="hint">— takes it off In progress and files it in HQ memory.</span>
+    <textarea class="inp" id="arNote" placeholder="Note for later (optional) — e.g. waiting for the shop to reply with an email" aria-label="Archive note"></textarea>
+    <div class="row" style="margin-top:8px"><label>Follow up on <input class="inp" type="date" id="arDate" value="${esc(def)}" min="${todayYmd()}" aria-label="Follow-up date"></label>
+      <button class="btn primary" data-archive="${esc(d.id)}">🗄 Archive</button></div>
+    <div class="hint" style="margin-top:4px">Clear the date for no follow-up. Approved emails/DMs stay approved — reopen any time to send them.</div></div>`;
+}
+function openDrawer(kind, id, push = true) {
+  if (push && DR.kind && !(DR.kind === kind && DR.id === id)) DR.back.push([DR.kind, DR.id]);
+  if (!push) DR.back = [];
+  DR.kind = kind; DR.id = id;
+  if (kind === 'task' && DR.detail?.task?.id !== id) { DR.detail = null; fetchTask(id); }
+  if (kind === 'approval' || kind === 'order') fetchDet(kind, id);
+  for (const n of Object.values(nodes)) n.g.classList.remove('sel');
+  const nid = kind === 'task' ? allTasks().find(t => t.id === id)?.team : kind === 'approval' || kind === 'order' ? null : kind === 'designs' ? DESIGN() : id;
+  nodes[nid]?.g.classList.add('sel');
+  if (!$('drawer').classList.contains('on')) DR.returnFocus = document.activeElement;
+  $('drawer').classList.add('on'); $('scrim').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false'); document.body.classList.add('locked');
+  renderDrawer(); $('drBody').scrollTop = 0;
+  setTimeout(() => $('drX').focus({ preventScroll: true }), 50);
+}
+function closeDrawer() {
+  $('drawer').classList.remove('on'); $('scrim').classList.remove('on'); $('drawer').setAttribute('aria-hidden', 'true'); document.body.classList.remove('locked');
+  DR.kind = null; DR.back = [];
+  for (const n of Object.values(nodes)) n.g.classList.remove('sel');
+  DR.returnFocus?.focus?.({ preventScroll: true });
+}
+function renderDrawer() {
+  if (!DR.kind || !S.org) return;
+  if (['histDate', 'arDate'].includes(document.activeElement?.id)) return; // don't close a date picker under the Boss
+  const v = DR.kind === 'task' ? viewTask(DR.id) : DR.kind === 'approval' ? viewAppr(DR.id) : DR.kind === 'designs' ? viewCollection(DR.id) : DR.kind === 'order' ? viewOrder(DR.id) : DR.kind === 'team' ? viewTeam(DR.id) : DR.kind === 'agent' ? viewAgent(DR.id) : DR.kind === 'list' ? viewList(DR.id) : viewHQ(DR.id);
+  // keep what the Boss is typing and where they scrolled
+  const keep = [...$('drBody').querySelectorAll('textarea')].map(t => ({ key: t.id || t.dataset.ans || t.dataset.dnote, v: t.value, f: document.activeElement === t, s: t.selectionStart }));
+  const unticked = new Set([...$('drBody').querySelectorAll('input[data-pick],input[data-act]')].filter(c => !c.checked).map(c => c.dataset.pick || c.dataset.act));
+  const top = $('drBody').scrollTop;
+  $('drTitle').textContent = v.head.title; $('drSub').textContent = v.head.sub || '';
+  $('drAcc').style.background = v.head.color || 'var(--gold)';
+  const back = DR.back.length ? `<div class="dr-back"><button class="linkish" id="drBack">← back</button></div>` : '';
+  $('drBody').innerHTML = back + v.body;
+  $('drBody').scrollTop = top;
+  for (const k of keep) {
+    const t = [...$('drBody').querySelectorAll('textarea')].find(x => (x.id || x.dataset.ans || x.dataset.dnote) === k.key); if (!t) continue;
+    t.value = k.v; if (k.f) { t.focus({ preventScroll: true }); t.setSelectionRange(k.s, k.s); }
+  }
+  $('drBody').querySelectorAll('input[data-pick],input[data-act]').forEach(c => { if (unticked.has(c.dataset.pick || c.dataset.act)) c.checked = false; });
+}
+function nodeKind(id) { return id === 'boss' || id === 'cos' || S.org?.hqAgents.some(a => a.id === id) ? 'hq' : id.includes('/') ? 'agent' : 'team'; }
+// "You" opens everything waiting for your approval; every other node opens its own view
+const openNode = id => id === 'boss' ? openDrawer('list', 'approval', false) : openDrawer(nodeKind(id), id, false);
+$('org').addEventListener('click', e => { const g = e.target.closest('.node'); if (g) openNode(g.dataset.id); });
+$('org').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const g = e.target.closest('.node'); if (g) { e.preventDefault(); openNode(g.dataset.id); } });
+$('drBody').addEventListener('input', e => { if (e.target.id === 'dlQ') { DR.dlq = e.target.value; renderDrawer(); const q = $('dlQ'); if (q) { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); } return; }
+  if (e.target.id === 'archQ') { DR.q = e.target.value; renderDrawer(); const q = $('archQ'); if (q) { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); } } });
+$('drBody').addEventListener('change', e => { if (e.target.id === 'arDate') { DR.arDate = e.target.value; return; } if (e.target.id === 'histDate' && e.target.value) { DR.date = e.target.value; e.target.blur(); renderDrawer(); } });
+$('stats').addEventListener('click', e => {
+  const b = e.target.closest('[data-stat]'); if (!b) return;
+  const s = b.dataset.stat;
+  if (s === 'usage') { const p = $('usage').closest('.panel'); p.scrollIntoView({ behavior: 'smooth', block: 'start' }); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); return; }
+  if (s === 'history') DR.date = ymd(new Date());
+  openDrawer('list', s, false);
+});
+$('orderText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('orderBtn').click(); });
+$('drX').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('lb').hidden) return lbClose(); if (DR.kind) closeDrawer(); });
+$('drBody').addEventListener('click', async e => {
+  if (e.target.closest('#drBack')) {
+    const [k, i] = DR.back.pop(), rest = DR.back.slice();
+    openDrawer(k, i, false); DR.back = rest; renderDrawer(); return;
+  }
+  const gi = e.target.closest('[data-img]');
+  if (gi) { const all = [...gi.closest('.gal').querySelectorAll('[data-img]')].map(x => x.dataset.img); return lbShow(all, all.indexOf(gi.dataset.img)); }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { const d = DET['approval:' + DR.id]?.data?.docs?.[Number(cp.dataset.copy)]; if (!d) return; const t = d.kind === 'email' ? `Subject: ${d.subject}\n\n${d.message}` : (d.message || d.text); copyText(t).then(ok => toast(ok ? 'Copied — paste it where you send it.' : 'Couldn’t copy. Select the text and copy it by hand.')); return; }
+  const tk = e.target.closest('[data-task]'); if (tk) return openDrawer('task', tk.dataset.task);
+  // boxes: a click anywhere on an action / order box (not on its buttons or fields) opens its summary
+  const ar = e.target.closest('button[data-archive]');
+  if (ar) {
+    const id = ar.dataset.archive; ar.disabled = true;
+    const r = await post('/api/archive', { directive: id, note: $('arNote')?.value.trim() || '', followUp: $('arDate')?.value || '' });
+    const fu = $('arDate')?.value;
+    toast(r.ok ? `${id} archived — saved in HQ memory${fu ? ', follow up ' + fu : ''}.` : (r.error || 'failed'));
+    if (!r.ok) ar.disabled = false; else { DR.arDate = undefined; delete DET['order:' + id]; fetchDet('order', id); }
+    return;
+  }
+  const ua = e.target.closest('button[data-unarchive]');
+  if (ua) { const id = ua.dataset.unarchive; ua.disabled = true; const r = await post('/api/unarchive', { directive: id }); toast(r.ok ? `${id} reopened — back in In progress.` : (r.error || 'failed')); if (!r.ok) ua.disabled = false; else fetchDet('order', id); return; }
+  const hd = e.target.closest('button[data-handdone]');
+  if (hd) {
+    const id = hd.dataset.handdone;
+    if (!(DR.armUntil > Date.now() && DR.armId === 'hd:' + id)) { DR.armUntil = Date.now() + 4000; DR.armId = 'hd:' + id; hd.textContent = 'Tap again to confirm'; setTimeout(renderDrawer, 4100); return; }
+    DR.armUntil = 0; hd.disabled = true;
+    const r = await post('/api/handdone', { id });
+    toast(r.ok ? `${id} marked as done ✓` : (r.error || 'failed')); if (r.ok) delete DET['approval:' + id]; if (!r.ok) hd.disabled = false;
+    if (DR.kind === 'approval') fetchDet('approval', id);
+    return;
+  }
+  const bt = e.target.closest('button[data-appr],button[data-order]');
+  if (bt) return bt.dataset.appr ? openDrawer('approval', bt.dataset.appr) : openDrawer('order', bt.dataset.order);
+  const free = !e.target.closest('button,a,input,textarea,select,summary,label');
+  const apr = e.target.closest('[data-appr]'); if (apr && free) return openDrawer('approval', apr.dataset.appr);
+  const odr = e.target.closest('[data-order]'); if (odr && free) return openDrawer('order', odr.dataset.order);
+  const dlf = e.target.closest('[data-dlf]'); if (dlf) { DR.dlf = dlf.dataset.dlf; return renderDrawer(); }
+  const col = e.target.closest('[data-col]'); if (col && free) return openDrawer('designs', col.dataset.col);
+  const dy = e.target.closest('[data-day]');
+  if (dy) { const v = dy.dataset.day; if (v === 'today') DR.date = ymd(new Date()); else { const d = fromYmd(DR.date || ymd(new Date())); d.setDate(d.getDate() + Number(v)); DR.date = ymd(d); } return renderDrawer(); }
+  const gt = e.target.closest('[data-goto]'); if (gt) { DR.date = gt.dataset.goto; return renderDrawer(); }
+  const ap = e.target.closest('button[data-ap]');
+  if (ap) {
+    ap.disabled = true;
+    const r = await post('/api/approval', { id: ap.dataset.ap, decision: ap.dataset.d });
+    toast(r.ok ? `${ap.dataset.ap} ${ap.dataset.d === 'approve' ? 'approved — the Second Boss carries it out on your next /status' : 'rejected'}` : (r.error || 'failed'));
+    if (!r.ok) ap.disabled = false; return;
+  }
+  const sb = e.target.closest('button[data-send]');
+  if (sb) {
+    const id = sb.dataset.send;
+    if (!(DR.armUntil > Date.now() && DR.armId === 'send:' + id)) { DR.armUntil = Date.now() + 4000; DR.armId = 'send:' + id; renderDrawer(); setTimeout(renderDrawer, 4100); return; }
+    DR.armUntil = 0; sb.disabled = true; sb.textContent = 'Sending…';
+    const r = await post('/api/execute', { id });
+    toast(r.ok ? 'Sending… you’ll see “sent ✓” here in about a minute.' : (r.error || 'failed'));
+    if (!r.ok) sb.disabled = false;
+    return;
+  }
+  const od = e.target.closest('button[data-od]');
+  if (od) {
+    const id = od.dataset.od, decision = od.dataset.d, card = od.closest('[data-dcard]');
+    const note = card.querySelector('textarea[data-dnote]')?.value.trim() || '';
+    const tasks = [...card.querySelectorAll('input[data-pick]')].filter(c => c.checked).map(c => c.dataset.pick);
+    if (decision === 'sendback' && !note) { card.querySelector('textarea')?.focus(); return toast('Say what needs fixing first.'); }
+    if (decision === 'sendback' && !tasks.length) return toast('Tick at least one result to send back.');
+    if (decision === 'decline' && !(DR.armUntil > Date.now() && DR.armId === id)) { DR.armUntil = Date.now() + 4000; DR.armId = id; renderDrawer(); setTimeout(renderDrawer, 4100); return; }
+    DR.armUntil = 0;
+    card.querySelectorAll('button[data-od]').forEach(b => (b.disabled = true));
+    const actions = [...card.querySelectorAll('input[data-act]')].filter(c => c.checked).map(c => c.dataset.act);
+    const r = await post('/api/decide', { directive: id, decision, note, tasks, actions });
+    toast(r.ok ? (decision === 'approve' ? `${id} approved ✓${r.state === 'reported' ? ' — order closed.' : ' — the Second Boss carries out the actions on /status.'}` : decision === 'sendback' ? `${id} sent back — ${tasks.length} team(s) restarting with your note.` : `${id} declined and stopped.`) : (r.error || 'failed'));
+    if (!r.ok) card.querySelectorAll('button[data-od]').forEach(b => (b.disabled = false));
+    return;
+  }
+  if (e.target.closest('[data-getupdate]')) { const r = await post('/api/update', {}); toast(r.ok ? 'Getting your update — about 1-2 minutes.' : (r.error || 'failed')); return; }
+  const ol = e.target.closest('[data-openlist]'); if (ol) return openDrawer('list', ol.dataset.openlist);
+  const ab = e.target.closest('[data-answer]');
+  if (ab) {
+    const id = ab.dataset.answer, typed = $('drBody').querySelector(`textarea[data-ans="${id}"]`)?.value.trim();
+    const text = ab.dataset.go ? 'Go ahead as proposed — use your suggested answers.' + (typed ? ' Also: ' + typed : '') : typed;
+    if (!text) return toast('Write your answer first — or tap “Go ahead as proposed”.');
+    ab.disabled = true;
+    const r = await post('/api/answer', { directive: id, text });
+    toast(r.ok ? `Answer sent. The Second Boss is planning ${id} now.` : (r.error || 'failed')); if (!r.ok) ab.disabled = false;
+    return;
+  }
+  const cb = e.target.closest('[data-close]');
+  if (cb) { cb.disabled = true; const r = await post('/api/close', { directive: cb.dataset.close }); toast(r.ok ? `${cb.dataset.close} closed as finished.` : (r.error || 'failed')); if (!r.ok) cb.disabled = false; return; }
+  const db = e.target.closest('[data-dismiss]'); if (db) { await post('/api/dismiss', { id: db.dataset.dismiss }); return; }
+  const nd = e.target.closest('[data-node]'); if (nd) return openDrawer(nodeKind(nd.dataset.node), nd.dataset.node);
+  const eb = e.target.closest('[data-end]');
+  if (eb) {
+    // two clicks to end (no pop-up dialogs): first click arms, second within 4 s ends it
+    if (!(DR.armUntil > Date.now() && !DR.armId)) { DR.armUntil = Date.now() + 4000; DR.armId = null; renderDrawer(); setTimeout(renderDrawer, 4100); return; }
+    DR.armUntil = 0;
+    eb.disabled = true;
+    const r = await post('/api/end', { id: DR.id, note: $('rvNote')?.value.trim() || '' });
+    toast(r.ok ? `${DR.id} ended. Nothing was restarted.` : (r.error || 'failed'));
+    if (r.ok && $('rvNote')) $('rvNote').value = '';
+    return fetchTask(DR.id);
+  }
+  const rb = e.target.closest('[data-rv]'); if (!rb) return;
+  const decision = rb.dataset.rv, note = $('rvNote')?.value.trim() || '';
+  if (decision !== 'accept' && !note) { $('rvNote')?.focus(); return toast(decision === 'sendback' ? 'Say what needs fixing first.' : 'Write a comment first.'); }
+  $('drBody').querySelectorAll('[data-rv]').forEach(b => (b.disabled = true));
+  const r = await post('/api/review', { id: DR.id, decision, note });
+  if (r.ok) { if ($('rvNote')) $('rvNote').value = ''; toast(decision === 'accept' ? `${DR.id} accepted ✓` : decision === 'sendback' ? `${DR.id} sent back — the team is restarting with your fixes.` : 'Comment added — the team sees it on their next run.'); }
+  else toast(r.error || 'failed');
+  fetchTask(DR.id);
+});
+// keep the open drawer live
+let drTimer = null;
+function liveDrawer(e) {
+  if (!DR.kind) return;
+  if (DR.kind === 'task' && (!e || e.task === DR.id) && Date.now() - DR.lastFetch > 1200) fetchTask(DR.id);
+  if ((DR.kind === 'approval' || DR.kind === 'order') && Date.now() - (DET[DR.kind + ':' + DR.id]?.at || 0) > 4000) fetchDet(DR.kind, DR.id);
+  clearTimeout(drTimer); drTimer = setTimeout(renderDrawer, 250);
+}
+function ticker(e) {
+  if (e.type === 'tool') return;
+  const t = $('ticker'); t.innerHTML = ''; const d = document.createElement('div'); d.textContent = e.text; t.appendChild(d);
+}
+
+// ---------- actions ----------
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-HQ-Token': TOKEN }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, ...j };
+  } catch (e) { return { ok: false, error: 'dashboard server is not running' }; }
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 4200); }
+$('orderBtn').onclick = async () => {
+  const text = $('orderText').value.trim();
+  if (/^\s*\/?(update|updates|give me (an |the )?update)\s*[.!?]?\s*$/i.test(text)) {
+    const r = await post('/api/update', {});
+    if (r.ok) { $('orderText').value = ''; openDrawer('list', 'update', false); toast('Getting your update — about 1-2 minutes.'); } else toast(r.error || 'failed');
+    return;
+  }
+  if (ATT.some(a => !a.p)) return toast('Images are still uploading — one moment.');
+  const images = ATT.map(a => a.p);
+  if (text.length < 5 && !images.length) return toast('Write the order first.');
+  $('orderBtn').disabled = true;
+  const r = await post('/api/order', { text, images });
+  $('orderBtn').disabled = false;
+  if (r.ok) {
+    $('orderText').value = ''; ATT.forEach(a => URL.revokeObjectURL(a.url)); ATT = []; renderAtt();
+    toast(`Order sent${images.length ? ` with ${images.length} image${images.length > 1 ? 's' : ''}` : ''}. The Second Boss will send you its plan and questions in “Waiting for approval”.`);
+  }
+  else toast(r.error || 'Could not send the order');
+};
+// ---------- images attached to an order ----------
+let ATT = []; // {id, url (local preview), p (stored path once uploaded)}
+const MAX_ATT = 6;
+function renderAtt() {
+  $('attach').innerHTML = ATT.map(a => `<div class="att${a.p ? '' : ' up'}"><img src="${a.url}" alt="${esc(a.name)}" title="${esc(a.name)}" data-attview="${a.id}"><button type="button" data-attx="${a.id}" aria-label="Remove image">✕</button></div>`).join('');
+  $('attachBtn').textContent = ATT.length ? `📎 Add another (${ATT.length}/${MAX_ATT})` : '📎 Add image';
+}
+// phone photos are huge (and may be HEIC): send a JPEG of at most 2000 px; small PNG/JPG/WebP/GIF go as they are
+async function shrinkImage(file) {
+  if (/^image\/(png|jpeg|webp|gif)$/.test(file.type) && file.size < 1.5e6) return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+  } catch { return null; } finally { URL.revokeObjectURL(url); }
+}
+async function addImages(files) {
+  const list = [...files].filter(f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name));
+  if (!list.length) return toast('Only images can be attached.');
+  for (const f of list) {
+    if (ATT.length >= MAX_ATT) { toast(`Up to ${MAX_ATT} images per order.`); break; }
+    const blob = await shrinkImage(f);
+    if (!blob) { toast(`Couldn't read ${f.name} — try a JPG or PNG.`); continue; }
+    const a = { id: Math.random().toString(36).slice(2), name: f.name || 'pasted image', url: URL.createObjectURL(blob), p: '' };
+    ATT.push(a); renderAtt();
+    try {
+      const r = await fetch('/api/upload?name=' + encodeURIComponent(a.name), { method: 'POST', headers: { 'Content-Type': blob.type, 'X-HQ-Token': TOKEN }, body: blob });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.p) throw new Error(j.error || 'upload failed');
+      a.p = j.p;
+    } catch (e) { ATT = ATT.filter(x => x !== a); URL.revokeObjectURL(a.url); toast(`${a.name}: ${e.message === 'Failed to fetch' ? 'dashboard server is not running' : e.message}`); }
+    renderAtt();
+  }
+}
+$('attachBtn').onclick = () => $('orderFile').click();
+$('orderFile').onchange = e => { addImages(e.target.files); e.target.value = ''; };
+$('attach').onclick = e => {
+  const x = e.target.closest('[data-attx]');
+  if (x) { const a = ATT.find(v => v.id === x.dataset.attx); if (a) URL.revokeObjectURL(a.url); ATT = ATT.filter(v => v.id !== x.dataset.attx); return renderAtt(); }
+  const v = e.target.closest('[data-attview]');
+  if (v) window.open(v.src, '_blank', 'noopener');
+};
+$('orderText').addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
+  if (files.length) { e.preventDefault(); addImages(files); }
+});
+{
+  const box = document.querySelector('.order-box'); let depth = 0;
+  const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  box.addEventListener('dragenter', e => { if (hasFiles(e)) { e.preventDefault(); depth++; box.classList.add('drag'); } });
+  box.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  box.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; box.classList.remove('drag'); } });
+  box.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; box.classList.remove('drag'); addImages(e.dataTransfer.files); });
+}
+$('demoBtn').onclick = async () => { const r = await post('/api/demo', {}); toast(r.ok ? 'Demo started — watch the chart (no credits used).' : (r.error || 'failed')); };
+
+// ---------- live connection ----------
+function handleEvent(e) {
+  events.push(e); if (events.length > 600) events.shift();
+  onEventState(e); fly(e); ticker(e); liveDrawer(e);
+  clearTimeout(handleEvent._t); handleEvent._t = setTimeout(renderSide, 300); // order cards show the latest step
+}
+async function start() {
+  try {
+    const r = await fetch('/api/state'); const j = await r.json();
+    events = j.events || []; S = j;
+  } catch {}
+  buildChart(); renderSide();
+  const ev = new EventSource('/api/stream');
+  ev.onopen = () => { $('live').classList.add('on'); $('live').lastElementChild.textContent = 'live'; };
+  ev.onerror = () => { $('live').classList.remove('on'); $('live').lastElementChild.textContent = 'reconnecting…'; };
+  ev.onmessage = m => {
+    const msg = JSON.parse(m.data);
+    if (msg.kind === 'event') handleEvent(msg.event);
+    if (msg.kind === 'usage') { USE = msg.usage; renderUsage(); paintUsage(); renderSide(); }
+    if (msg.kind === 'state') {
+      const orgChanged = JSON.stringify(msg.state.org) !== JSON.stringify(S.org);
+      S = { ...S, ...msg.state };
+      if (orgChanged || !built) buildChart();
+      renderSide(); liveDrawer();
+    }
+  };
+}
+start();
+</script>
+</body>
+</html>

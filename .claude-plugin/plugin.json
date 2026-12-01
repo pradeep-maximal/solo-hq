@@ -1,0 +1,10 @@
+{
+  "name": "solo-hq",
+  "version": "1.0.0",
+  "description": "Run your one-person business like a company: you are the Boss, Claude is your Second Boss with AI teams, a live dashboard and one approval per order.",
+  "author": { "name": "pradeep-maximal" },
+  "homepage": "https://github.com/pradeep-maximal/solo-hq",
+  "repository": "https://github.com/pradeep-maximal/solo-hq",
+  "license": "MIT",
+  "keywords": ["small-business", "solo-founder", "agents", "dashboard", "orchestration", "approvals"]
+}

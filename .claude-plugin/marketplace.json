@@ -1,0 +1,12 @@
+{
+  "name": "solo-hq",
+  "owner": { "name": "pradeep-maximal" },
+  "plugins": [
+    {
+      "name": "solo-hq",
+      "source": "./",
+      "description": "Run your one-person business like a company: Boss → Second Boss → AI teams, live dashboard, approvals and business memory.",
+      "version": "1.0.0"
+    }
+  ]
+}

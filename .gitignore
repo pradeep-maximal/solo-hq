@@ -1,0 +1,9 @@
+# never commit a real business: install Solo HQ OUTSIDE this repo (setup.js --dir <folder>)
+node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+# private word lists for tools/privacy-scan.js
+*.deny.txt
+deny.txt
